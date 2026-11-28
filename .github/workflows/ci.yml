@@ -22,7 +22,8 @@ jobs:
           git diff --exit-code endpoints_gen.go
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
-      - run: go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 ./...
+      - if: matrix.go == '1.23'
+        run: go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 ./...
       - uses: actions/setup-node@v4
         with:
           node-version: 22
