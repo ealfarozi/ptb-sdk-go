@@ -1,0 +1,150 @@
+package ptb
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+type fakeStream struct {
+	mu    sync.Mutex
+	ops   [][2]any // conn, op
+	auth  []string
+	conns int
+}
+
+func (f *fakeStream) handler(w http.ResponseWriter, r *http.Request) {
+	c, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	f.mu.Lock()
+	f.conns++
+	conn := f.conns
+	f.auth = append(f.auth, r.Header.Get("Authorization"))
+	f.mu.Unlock()
+	ctx := r.Context()
+	seq := 0
+	send := func(m map[string]any) { b, _ := json.Marshal(m); _ = c.Write(ctx, websocket.MessageText, b) }
+	for {
+		_, raw, err := c.Read(ctx)
+		if err != nil {
+			return
+		}
+		var m map[string]any
+		_ = json.Unmarshal(raw, &m)
+		f.mu.Lock()
+		f.ops = append(f.ops, [2]any{conn, m})
+		f.mu.Unlock()
+		switch m["op"] {
+		case "subscribe":
+			syms, _ := m["symbols"].([]any)
+			sym := ""
+			if len(syms) > 0 {
+				sym = syms[0].(string)
+			}
+			for i := 0; i < 2; i++ {
+				seq++
+				send(map[string]any{"type": "event", "channel": m["channel"], "symbol": sym, "seq": seq, "data": map[string]any{"price": 9850}})
+			}
+			if conn == 1 && m["channel"] == "trades" {
+				c.CloseNow()
+				return
+			}
+		case "resume":
+			send(map[string]any{"type": "event", "channel": m["channel"], "symbol": m["symbol"], "seq": m["from_seq"].(float64) + 1, "data": map[string]any{}})
+			send(map[string]any{"type": "error", "error": map[string]any{"code": "insufficient_credits", "message": "top up"}})
+		case "ping":
+			send(map[string]any{"type": "pong"})
+		}
+	}
+}
+
+func startFake(t *testing.T) (*fakeStream, string) {
+	f := &fakeStream{}
+	srv := httptest.NewServer(http.HandlerFunc(f.handler))
+	t.Cleanup(srv.Close)
+	return f, "ws" + strings.TrimPrefix(srv.URL, "http")
+}
+
+func TestStreamReconnectResume(t *testing.T) {
+	f, url := startFake(t)
+	s, err := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL(url), StreamBackoff(10*time.Millisecond, 50*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = s.Subscribe(ctx, "trades", []string{"bbca"}, nil)
+	var seqs []int64
+	var lastErr string
+	for m, err := range s.Messages(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m.Type == "event" {
+			seqs = append(seqs, *m.Seq)
+		}
+		if m.Type == "error" {
+			lastErr = m.Error.Code
+			break
+		}
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.auth[0] != "Bearer ptbk_test_dummy" || f.conns != 2 {
+		t.Fatalf("auth=%v conns=%d", f.auth, f.conns)
+	}
+	var second []map[string]any
+	for _, o := range f.ops {
+		if o[0].(int) == 2 {
+			second = append(second, o[1].(map[string]any))
+		}
+	}
+	first := f.ops[0][1].(map[string]any)
+	if first["op"] != "subscribe" || first["symbols"].([]any)[0] != "BBCA" {
+		t.Fatalf("first %v", first)
+	}
+	if second[0]["op"] != "resume" || second[0]["from_seq"].(float64) != 2 || second[1]["op"] != "subscribe" {
+		t.Fatalf("second %v", second)
+	}
+	if len(seqs) < 3 || seqs[0] != 1 || seqs[1] != 2 || seqs[2] != 3 || lastErr != "insufficient_credits" {
+		t.Fatalf("seqs=%v err=%s", seqs, lastErr)
+	}
+}
+
+func TestStreamPingAndUnsubscribe(t *testing.T) {
+	f, url := startFake(t)
+	s, _ := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL(url), StreamPingInterval(30*time.Millisecond))
+	ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
+	defer cancel()
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		_ = s.Subscribe(ctx, "quote", []string{"BBRI"}, nil)
+		time.Sleep(50 * time.Millisecond)
+		_ = s.Unsubscribe(ctx, "quote", []string{"BBRI"}, "")
+	}()
+	for range s.Messages(ctx) {
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var ping, unsub bool
+	for _, o := range f.ops {
+		m := o[1].(map[string]any)
+		ping = ping || m["op"] == "ping"
+		unsub = unsub || m["op"] == "unsubscribe"
+	}
+	if !ping || !unsub || f.conns != 1 {
+		t.Fatalf("ping=%v unsub=%v conns=%d", ping, unsub, f.conns)
+	}
+	if _, ok := s.LastSeq("quote", "BBRI"); ok {
+		t.Fatal("lastSeq not cleared")
+	}
+}

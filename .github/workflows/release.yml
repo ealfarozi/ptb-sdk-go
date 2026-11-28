@@ -1,0 +1,20 @@
+name: release
+# Go modules are served from the git tag itself; this creates the GitHub release and
+# warms proxy.golang.org only when the repository variable PUBLISH_ENABLED is "true".
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches Version
+        run: grep -q "const Version = \"${GITHUB_REF_NAME#v}\"" client.go
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: vars.PUBLISH_ENABLED == 'true'
+        run: curl -sf "https://proxy.golang.org/github.com/ealfarozi/ptb-sdk-go/@v/${GITHUB_REF_NAME}.info"

@@ -1,0 +1,48 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: ["1.23", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Generated code is up to date
+        run: |
+          python3 scripts/generate.py --lang go --out endpoints_gen.go && gofmt -w endpoints_gen.go
+          git diff --exit-code endpoints_gen.go
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 ./...
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start mock server from spec/openapi.json (Prism)
+        run: |
+          npx -y @stoplight/prism-cli@5.14.2 mock -h 127.0.0.1 -p 4010 spec/openapi.json > prism.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null -H "Authorization: Bearer ci" http://127.0.0.1:4010/account && exit 0
+            sleep 2
+          done
+          cat prism.log; exit 1
+      - run: go test -race -v ./...
+        env:
+          PTB_MOCK_URL: http://127.0.0.1:4010
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

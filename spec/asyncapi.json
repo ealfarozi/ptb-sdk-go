@@ -1,0 +1,550 @@
+{
+ "asyncapi": "3.0.0",
+ "info": {
+  "title": "PTB Stream API",
+  "version": "1.0.0",
+  "description": "WebSocket publik PTB. Data internal tidak pernah dikirim mentah; semua event memakai format publik bersama `schema_version`."
+ },
+ "servers": {
+  "production": {
+   "host": "api.papertobillion.com",
+   "pathname": "/v1/stream",
+   "protocol": "wss",
+   "security": [
+    {
+     "$ref": "#/components/securitySchemes/bearer"
+    }
+   ]
+  }
+ },
+ "channels": {
+  "trades": {
+   "address": "trades",
+   "description": "Done trade per saham. Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham, resume 5 per 1.000 trade terlewat",
+   "messages": {
+    "tradesEvent": {
+     "$ref": "#/components/messages/tradesEvent"
+    }
+   }
+  },
+  "orderflow": {
+   "address": "orderflow",
+   "description": "Bar order flow live per tf. Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham, resume 5 per 1.000 trade terlewat",
+   "messages": {
+    "orderflowEvent": {
+     "$ref": "#/components/messages/orderflowEvent"
+    }
+   }
+  },
+  "orderbook": {
+   "address": "orderbook",
+   "description": "Order book 10 level. Kredit: 1 kredit per detik per saham",
+   "messages": {
+    "orderbookEvent": {
+     "$ref": "#/components/messages/orderbookEvent"
+    }
+   }
+  },
+  "heatmap": {
+   "address": "heatmap",
+   "description": "Kolom heatmap per menit. Kredit: 5 kredit per menit per saham",
+   "messages": {
+    "heatmapEvent": {
+     "$ref": "#/components/messages/heatmapEvent"
+    }
+   }
+  },
+  "bigtrades": {
+   "address": "bigtrades",
+   "description": "Big Trade p99. Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham, resume 5 per 1.000 trade terlewat",
+   "messages": {
+    "bigtradesEvent": {
+     "$ref": "#/components/messages/bigtradesEvent"
+    }
+   }
+  },
+  "bookevents": {
+   "address": "bookevents",
+   "description": "Event book. Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham, resume 5 per 1.000 trade terlewat",
+   "messages": {
+    "bookeventsEvent": {
+     "$ref": "#/components/messages/bookeventsEvent"
+    }
+   }
+  },
+  "quote": {
+   "address": "quote",
+   "description": "Harga & statistik. Kredit: 1 kredit per menit per saham/indeks",
+   "messages": {
+    "quoteEvent": {
+     "$ref": "#/components/messages/quoteEvent"
+    }
+   }
+  },
+  "index": {
+   "address": "index",
+   "description": "Level indeks. Kredit: 1 kredit per menit per saham/indeks",
+   "messages": {
+    "indexEvent": {
+     "$ref": "#/components/messages/indexEvent"
+    }
+   }
+  },
+  "market": {
+   "address": "market",
+   "description": "Most active, bubbles, net flow (seluruh pasar); opsi interval 1|5|15 detik. Kredit: 5 kredit per menit per jenis (interval 1/5/15 detik, tarif sama)",
+   "messages": {
+    "marketEvent": {
+     "$ref": "#/components/messages/marketEvent"
+    }
+   }
+  },
+  "picks": {
+   "address": "picks",
+   "description": "Picks baru. Kredit: Gratis (saldo harus > 0)",
+   "messages": {
+    "picksEvent": {
+     "$ref": "#/components/messages/picksEvent"
+    }
+   }
+  },
+  "control": {
+   "address": "control",
+   "messages": {
+    "subscribe": {
+     "$ref": "#/components/messages/subscribe"
+    }
+   }
+  }
+ },
+ "operations": {
+  "receive_trades": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/trades"
+   }
+  },
+  "receive_orderflow": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/orderflow"
+   }
+  },
+  "receive_orderbook": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/orderbook"
+   }
+  },
+  "receive_heatmap": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/heatmap"
+   }
+  },
+  "receive_bigtrades": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/bigtrades"
+   }
+  },
+  "receive_bookevents": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/bookevents"
+   }
+  },
+  "receive_quote": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/quote"
+   }
+  },
+  "receive_index": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/index"
+   }
+  },
+  "receive_market": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/market"
+   }
+  },
+  "receive_picks": {
+   "action": "receive",
+   "channel": {
+    "$ref": "#/channels/picks"
+   }
+  },
+  "send_control": {
+   "action": "send",
+   "channel": {
+    "$ref": "#/channels/control"
+   }
+  }
+ },
+ "components": {
+  "messages": {
+   "tradesEvent": {
+    "name": "tradesEvent",
+    "summary": "Done trade per saham",
+    "payload": {
+     "type": "object",
+     "description": "Field data: seq, time, price, lots, value, side (buy|sell|auction|unknown)",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "trades"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "orderflowEvent": {
+    "name": "orderflowEvent",
+    "summary": "Bar order flow live per tf",
+    "payload": {
+     "type": "object",
+     "description": "Field data: tf, time, open, high, low, close, lots, buy_lots, sell_lots, delta, cvd, vwap, poc (bar berjalan, final=false/true)",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "orderflow"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "orderbookEvent": {
+    "name": "orderbookEvent",
+    "summary": "Order book 10 level",
+    "payload": {
+     "type": "object",
+     "description": "Field data: type snapshot|update, bids[{price,lots,orders}], asks[...]",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "orderbook"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "heatmapEvent": {
+    "name": "heatmapEvent",
+    "summary": "Kolom heatmap per menit",
+    "payload": {
+     "type": "object",
+     "description": "Field data: time, bids[{price,lots}], asks[...]",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "heatmap"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "bigtradesEvent": {
+    "name": "bigtradesEvent",
+    "summary": "Big Trade p99",
+    "payload": {
+     "type": "object",
+     "description": "Field data: time, side, price, lots, value, fills",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "bigtrades"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "bookeventsEvent": {
+    "name": "bookeventsEvent",
+    "summary": "Event book",
+    "payload": {
+     "type": "object",
+     "description": "Field data: time, kind, side, price, lots_from, lots_to, wall",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "bookevents"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "quoteEvent": {
+    "name": "quoteEvent",
+    "summary": "Harga & statistik",
+    "payload": {
+     "type": "object",
+     "description": "Field data: last, change_pct, open, high, low, volume_lots, value, freq, vwap",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "quote"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "indexEvent": {
+    "name": "indexEvent",
+    "summary": "Level indeks",
+    "payload": {
+     "type": "object",
+     "description": "Field data: code, time, level, change_pct, up, down",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "index"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "marketEvent": {
+    "name": "marketEvent",
+    "summary": "Most active, bubbles, net flow (seluruh pasar); opsi interval 1|5|15 detik",
+    "payload": {
+     "type": "object",
+     "description": "Field data: kind mostactive|bubbles|netflow, rows[...] (delta)",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "market"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "picksEvent": {
+    "name": "picksEvent",
+    "summary": "Picks baru",
+    "payload": {
+     "type": "object",
+     "description": "Field data: seperti /picks/today",
+     "properties": {
+      "type": {
+       "const": "event"
+      },
+      "channel": {
+       "const": "picks"
+      },
+      "symbol": {
+       "type": "string"
+      },
+      "seq": {
+       "type": "integer"
+      },
+      "time": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "schema_version": {
+       "type": "string"
+      },
+      "data": {
+       "type": "object"
+      }
+     }
+    }
+   },
+   "subscribe": {
+    "name": "subscribe",
+    "payload": {
+     "type": "object",
+     "properties": {
+      "op": {
+       "enum": [
+        "subscribe",
+        "unsubscribe",
+        "resume",
+        "ping"
+       ]
+      },
+      "channel": {
+       "type": "string"
+      },
+      "symbols": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "tf": {
+       "type": "string"
+      },
+      "from_seq": {
+       "type": "integer"
+      }
+     }
+    }
+   }
+  },
+  "securitySchemes": {
+   "bearer": {
+    "type": "httpApiKey",
+    "name": "Authorization",
+    "in": "header"
+   }
+  }
+ }
+}

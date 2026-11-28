@@ -1,0 +1,126 @@
+package ptb
+
+// Calls every endpoint against a mock generated from spec/openapi.json (Prism):
+//
+//	npx @stoplight/prism-cli mock -p 4010 spec/openapi.json
+//	PTB_MOCK_URL=http://127.0.0.1:4010 go test ./...
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+type specParam struct {
+	Name     string         `json:"name"`
+	In       string         `json:"in"`
+	Required bool           `json:"required"`
+	Schema   map[string]any `json:"schema"`
+}
+
+type specOp struct {
+	Parameters  []specParam `json:"parameters"`
+	RequestBody *struct {
+		Content map[string]struct {
+			Example any `json:"example"`
+		} `json:"content"`
+	} `json:"requestBody"`
+}
+
+func TestContractAgainstMock(t *testing.T) {
+	mock := os.Getenv("PTB_MOCK_URL")
+	if mock == "" {
+		t.Skip("PTB_MOCK_URL not set (Prism mock not running)")
+	}
+	raw, err := os.ReadFile("spec/openapi.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Paths map[string]map[string]specOp `json:"paths"`
+	}
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		t.Fatal(err)
+	}
+	c, _ := New(WithAPIKey("ptbk_test_dummy"), WithBaseURL(mock), WithMaxRetries(0))
+	cv := reflect.ValueOf(c)
+	n := 0
+	for path, item := range spec.Paths {
+		for method, op := range item {
+			key := strings.ToUpper(method) + " " + path
+			t.Run(key, func(t *testing.T) {
+				target, ok := Operations[key]
+				if !ok {
+					t.Fatalf("no SDK method for %s", key)
+				}
+				var fn reflect.Value
+				if svc, m, dotted := strings.Cut(target, "."); dotted {
+					fn = cv.Elem().FieldByName(svc).MethodByName(m)
+				} else {
+					fn = cv.MethodByName(svc)
+				}
+				ft := fn.Type()
+				args := []reflect.Value{reflect.ValueOf(context.Background())}
+				for _, p := range op.Parameters {
+					if p.In == "path" {
+						ex, _ := p.Schema["example"].(string)
+						if ex == "" {
+							ex = "BBCA"
+						}
+						args = append(args, reflect.ValueOf(ex))
+					}
+				}
+				if op.RequestBody != nil {
+					args = append(args, reflect.ValueOf(op.RequestBody.Content["application/json"].Example))
+				}
+				pt := ft.In(len(args))
+				pv := reflect.New(pt.Elem())
+				for _, p := range op.Parameters {
+					if p.In == "query" && p.Required {
+						ex, _ := p.Schema["example"].(string)
+						if ex == "" {
+							ex = "BBCA,BBRI"
+						}
+						for i := 0; i < pt.Elem().NumField(); i++ {
+							if pt.Elem().Field(i).Tag.Get("query") == p.Name {
+								pv.Elem().Field(i).SetString(ex)
+							}
+						}
+					}
+				}
+				args = append(args, pv)
+				out := fn.Call(args)
+				if e := out[1].Interface(); e != nil {
+					t.Fatalf("%s: %v", key, e)
+				}
+				res := out[0].Elem()
+				if res.FieldByName("Status").Int() != 200 {
+					t.Fatalf("status %d", res.FieldByName("Status").Int())
+				}
+				b := res.FieldByName("Billing").Interface().(Billing)
+				if b.CreditsCharged == nil || b.HeaderCharged == nil {
+					t.Fatalf("billing not parsed: %+v", b)
+				}
+			})
+			n++
+		}
+	}
+	if n != len(Operations) {
+		t.Fatalf("spec has %d ops, SDK %d", n, len(Operations))
+	}
+}
+
+func TestContractRateLimited(t *testing.T) {
+	mock := os.Getenv("PTB_MOCK_URL")
+	if mock == "" {
+		t.Skip("PTB_MOCK_URL not set")
+	}
+	c, _ := New(WithAPIKey("ptbk_test_dummy"), WithBaseURL(mock), WithMaxRetries(1), WithBackoff(0, 0), WithHeader("Prefer", "code=429"))
+	if _, err := c.Stocks.Quote(context.Background(), "BBCA", nil); !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("got %v", err)
+	}
+}
