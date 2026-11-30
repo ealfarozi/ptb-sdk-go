@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Docs: build with a current Go release; stdlib fixes (net/http, crypto/x509) come from your toolchain, not this module.
+- Repo: Dependabot, protected `main` and release tags.
+
 ## 0.1.0 (unreleased)
 
 - First version, generated from the PTB Public API contract (OpenAPI 1.0.0, AsyncAPI 1.0.0).

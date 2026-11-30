@@ -17,7 +17,7 @@ Official Go SDK for the **PTB Public API**: Indonesia Stock Exchange data & anal
 go get github.com/ealfarozi/ptb-sdk-go
 ```
 
-Membutuhkan Go 1.23+ (iterator `range`-over-func). Satu-satunya dependensi adalah `github.com/coder/websocket`.
+Membutuhkan Go 1.23+ (iterator `range`-over-func). Satu-satunya dependensi adalah `github.com/coder/websocket`. Pakai rilis Go terbaru: perbaikan keamanan library standar (mis. `net/http`, `crypto/x509`) datang dari toolchain Anda, bukan dari modul ini.
 
 ### Mulai cepat
 
@@ -106,6 +106,8 @@ Contoh lengkap ada di [`examples/`](examples).
 ```bash
 go get github.com/ealfarozi/ptb-sdk-go
 ```
+
+Go 1.23+; use a current Go release, since standard-library security fixes come from your toolchain.
 
 ```go
 c, err := ptb.New() // reads PTB_API_KEY
