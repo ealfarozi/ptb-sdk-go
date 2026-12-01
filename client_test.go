@@ -228,7 +228,7 @@ func TestConnectionError(t *testing.T) {
 }
 
 func TestOperationsCount(t *testing.T) {
-	if len(Operations) != 71 {
+	if len(Operations) != 68 {
 		t.Fatal(len(Operations))
 	}
 }

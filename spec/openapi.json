@@ -387,6 +387,10 @@
               "type": "string",
               "description": "Endpoint/channel"
              },
+             "channel": {
+              "type": "string",
+              "description": "rest|ws"
+             },
              "status": {
               "type": "integer",
               "description": "Kode HTTP"
@@ -394,6 +398,14 @@
              "credits": {
               "type": "integer",
               "description": "Kredit dipotong"
+             },
+             "cache_hit": {
+              "type": "boolean",
+              "description": "Dari cache"
+             },
+             "duration_ms": {
+              "type": "integer",
+              "description": "Durasi (ms)"
              },
              "rule": {
               "type": "string",
@@ -1789,6 +1801,16 @@
     "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Sesi selesai (YYYY-MM-DD, maks 180 hari, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
       "name": "window",
       "in": "query",
       "required": false,
@@ -1814,199 +1836,6 @@
       }
      },
      {
-      "name": "sector",
-      "in": "query",
-      "required": false,
-      "description": "Filter sektor (lihat /reference/sectors)",
-      "schema": {
-       "type": "string",
-       "example": "Keuangan"
-      }
-     },
-     {
-      "name": "min_value",
-      "in": "query",
-      "required": false,
-      "description": "Nilai minimal (Rp)",
-      "schema": {
-       "type": "number",
-       "default": 0
-      }
-     },
-     {
-      "name": "limit",
-      "in": "query",
-      "required": false,
-      "description": "Baris per halaman",
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 1000,
-       "default": 1000
-      }
-     },
-     {
-      "name": "fields",
-      "in": "query",
-      "required": false,
-      "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
-      "schema": {
-       "type": "string",
-       "example": "time,price,lots,side"
-      }
-     },
-     {
-      "name": "format",
-      "in": "query",
-      "required": false,
-      "description": "Format respons",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "json",
-        "csv"
-       ],
-       "default": "json"
-      }
-     }
-    ],
-    "x-ptb-credit": "hit",
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "X-PTB-Credits-Charged": {
-        "$ref": "#/components/headers/Charged"
-       },
-       "X-PTB-Credits-Remaining": {
-        "$ref": "#/components/headers/Remaining"
-       },
-       "ETag": {
-        "$ref": "#/components/headers/ETag"
-       },
-       "RateLimit-Remaining": {
-        "$ref": "#/components/headers/RLRemaining"
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "data": {
-           "type": "object",
-           "properties": {
-            "code": {
-             "type": "string",
-             "description": "code"
-            },
-            "last": {
-             "type": "number",
-             "description": "last"
-            },
-            "ref": {
-             "type": "number",
-             "description": "Harga acuan jendela"
-            },
-            "change_pct": {
-             "type": "number",
-             "description": "change_pct"
-            },
-            "value": {
-             "type": "number",
-             "description": "value"
-            },
-            "volume_lots": {
-             "type": "integer",
-             "description": "volume_lots"
-            },
-            "freq": {
-             "type": "integer",
-             "description": "Hanya 1D"
-            },
-            "vwap": {
-             "type": "number",
-             "description": "vwap"
-            },
-            "delta_value": {
-             "type": "number",
-             "description": "Agresi bersih (Rp)"
-            },
-            "aggressive_value": {
-             "type": "number",
-             "description": "aggressive_value"
-            },
-            "rvol": {
-             "type": "number",
-             "description": "Volume relatif"
-            },
-            "as_of": {
-             "type": "string",
-             "description": "as_of",
-             "format": "date-time"
-            },
-            "phase": {
-             "type": "string",
-             "description": "PRE_OPEN|OPEN|BREAK|CLOSED"
-            }
-           }
-          },
-          "meta": {
-           "$ref": "#/components/schemas/Meta"
-          },
-          "billing": {
-           "$ref": "#/components/schemas/Billing"
-          },
-          "request_id": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      }
-     },
-     "304": {
-      "description": "Tidak berubah (If-None-Match cocok). 0 kredit"
-     },
-     "400": {
-      "$ref": "#/components/responses/Error"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error"
-     },
-     "402": {
-      "$ref": "#/components/responses/Error"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error"
-     },
-     "429": {
-      "$ref": "#/components/responses/RateLimited"
-     }
-    }
-   }
-  },
-  "/market/net-flow": {
-   "get": {
-    "operationId": "getMarketNetFlow",
-    "tags": [
-     "Pasar"
-    ],
-    "summary": "HAKA/HAKI & Big Trade p99 seluruh saham",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
-    "parameters": [
-     {
-      "name": "date",
-      "in": "query",
-      "required": false,
-      "description": "Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini",
-      "schema": {
-       "type": "string",
-       "format": "date",
-       "example": "2026-11-27"
-      }
-     },
-     {
       "name": "symbols",
       "in": "query",
       "required": false,
@@ -2024,14 +1853,14 @@
       "schema": {
        "type": "string",
        "enum": [
-        "net",
-        "haka",
-        "haki",
-        "big_net",
         "value",
-        "change_pct"
+        "change_pct",
+        "delta_value",
+        "delta_pct",
+        "rvol",
+        "symbol"
        ],
-       "default": "net"
+       "default": "value"
       }
      },
      {
@@ -2122,50 +1951,205 @@
            "items": {
             "type": "object",
             "properties": {
-             "code": {
+             "as_of": {
               "type": "string",
-              "description": "code"
-             },
-             "haka_value": {
-              "type": "number",
-              "description": "Nilai beli agresif (Rp)"
-             },
-             "haki_value": {
-              "type": "number",
-              "description": "Nilai jual agresif (Rp)"
-             },
-             "net_value": {
-              "type": "number",
-              "description": "HAKA − HAKI"
-             },
-             "auction_value": {
-              "type": "number",
-              "description": "Nilai lelang"
-             },
-             "big_buy_count": {
-              "type": "integer",
-              "description": "Jumlah Big Trade beli ≥ p99"
-             },
-             "big_sell_count": {
-              "type": "integer",
-              "description": "Jumlah Big Trade jual ≥ p99"
-             },
-             "p99_value": {
-              "type": "number",
-              "description": "Ambang Big Trade p99 (Rp)"
-             },
-             "last": {
-              "type": "number",
-              "description": "last"
-             },
-             "change_pct": {
-              "type": "number",
-              "description": "change_pct"
-             },
-             "last_trade_at": {
-              "type": "string",
-              "description": "last_trade_at",
+              "description": "Akhir jendela",
               "format": "date-time"
+             },
+             "phase": {
+              "type": "string",
+              "description": "pre_open|open|break|closed"
+             },
+             "window": {
+              "type": "string",
+              "description": "window"
+             },
+             "unavailable": {
+              "type": "string",
+              "description": "Alasan bila jendela belum punya nilai"
+             }
+            }
+           }
+          },
+          "meta": {
+           "$ref": "#/components/schemas/Meta"
+          },
+          "billing": {
+           "$ref": "#/components/schemas/Billing"
+          },
+          "request_id": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "304": {
+      "description": "Tidak berubah (If-None-Match cocok). 0 kredit"
+     },
+     "400": {
+      "$ref": "#/components/responses/Error"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error"
+     },
+     "402": {
+      "$ref": "#/components/responses/Error"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error"
+     },
+     "429": {
+      "$ref": "#/components/responses/RateLimited"
+     }
+    }
+   }
+  },
+  "/market/net-flow": {
+   "get": {
+    "operationId": "getMarketNetFlow",
+    "tags": [
+     "Pasar"
+    ],
+    "summary": "HAKA/HAKI & Big Trade p99 seluruh saham",
+    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "parameters": [
+     {
+      "name": "date",
+      "in": "query",
+      "required": false,
+      "description": "Sesi selesai (YYYY-MM-DD, maks 180 hari). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)",
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "name": "symbols",
+      "in": "query",
+      "required": false,
+      "description": "Daftar kode saham dipisah koma",
+      "schema": {
+       "type": "string",
+       "example": "BBCA,BBRI"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "sort",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "net_value",
+        "buy_value",
+        "sell_value",
+        "big_buy",
+        "big_sell",
+        "change_pct",
+        "symbol"
+       ],
+       "default": "net_value"
+      }
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "description": "Arah urutan",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "asc",
+        "desc"
+       ],
+       "default": "desc"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Baris per halaman",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000,
+       "default": 1000
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "fields",
+      "in": "query",
+      "required": false,
+      "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
+      "schema": {
+       "type": "string",
+       "example": "time,price,lots,side"
+      }
+     },
+     {
+      "name": "format",
+      "in": "query",
+      "required": false,
+      "description": "Format respons",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "json",
+        "csv"
+       ],
+       "default": "json"
+      }
+     }
+    ],
+    "x-ptb-credit": "hit",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "headers": {
+       "X-PTB-Credits-Charged": {
+        "$ref": "#/components/headers/Charged"
+       },
+       "X-PTB-Credits-Remaining": {
+        "$ref": "#/components/headers/Remaining"
+       },
+       "ETag": {
+        "$ref": "#/components/headers/ETag"
+       },
+       "RateLimit-Remaining": {
+        "$ref": "#/components/headers/RLRemaining"
+       }
+      },
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "data": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "as_of": {
+              "type": "string",
+              "description": "as_of",
+              "format": "date-time"
+             },
+             "phase": {
+              "type": "string",
+              "description": "pre_open|open|break|closed"
              }
             }
            }
@@ -2212,13 +2196,13 @@
      "Pasar"
     ],
     "summary": "Aliran asing seluruh pasar",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Net asing = beli asing − jual asing, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (sama dengan menu stalker di web). Rentang maks 100 hari.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "from",
       "in": "query",
       "required": false,
-      "description": "Awal rentang (YYYY-MM-DD, inklusif)",
+      "description": "Awal rentang (YYYY-MM-DD, inklusif). Default: 30 hari sebelum `to`",
       "schema": {
        "type": "string",
        "format": "date",
@@ -2289,33 +2273,37 @@
            "properties": {
             "today": {
              "type": "object",
-             "description": "Net asing hari ini (Rp)"
+             "description": "Sesi terakhir di rentang: {date, net_value, net_regular, net_nego} (Rp)"
             },
             "weekly": {
              "type": "object",
-             "description": "weekly"
+             "description": "{days, net_value}: 5 sesi terakhir"
             },
             "monthly": {
              "type": "object",
-             "description": "monthly"
+             "description": "{days, net_value}: 20 sesi terakhir"
+            },
+            "period": {
+             "type": "object",
+             "description": "{days, net_value}: seluruh rentang"
             },
             "history": {
              "type": "array",
-             "description": "{date, net_value} terbaru dulu",
+             "description": "{date, net_value, net_regular, net_nego} terbaru dulu",
              "items": {
               "type": "object"
              }
             },
             "top_accumulation": {
              "type": "array",
-             "description": "{code,name,price,change,value}",
+             "description": "{code, name, price, change_pct, value}: net beli asing RG per saham di rentang",
              "items": {
               "type": "object"
              }
             },
             "top_distribution": {
              "type": "array",
-             "description": "top_distribution",
+             "description": "Sama, net jual (value positif)",
              "items": {
               "type": "object"
              }
@@ -2364,7 +2352,7 @@
      "Pasar"
     ],
     "summary": "Net asing per saham (semua saham)",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Default papan reguler (RG). `board=ALL` menjumlah RG + NG, sehingga total semua baris sama dengan net asing harian di web.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "date",
@@ -2441,6 +2429,21 @@
         "desc"
        ],
        "default": "desc"
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web)",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG",
+        "NG",
+        "ALL"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -2586,7 +2589,7 @@
      "Pasar"
     ],
     "summary": "Market Flow: net agresi & net asing hari ini",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Agresi dari IHSG flow sesi tersimpan (null bila belum ada); net asing RG + NG.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "date",
@@ -2654,17 +2657,29 @@
              "type": "number",
              "description": "Σ HAKA − Σ HAKI anggota IHSG (Rp)"
             },
-            "foreign_today": {
+            "haka_value": {
              "type": "number",
-             "description": "foreign_today"
+             "description": "Σ HAKA (Rp)"
+            },
+            "haki_value": {
+             "type": "number",
+             "description": "Σ HAKI (Rp)"
+            },
+            "universe": {
+             "type": "string",
+             "description": "ihsg|market"
+            },
+            "foreign_today": {
+             "type": "object",
+             "description": "{date, net_value, net_regular, net_nego}"
             },
             "foreign_week": {
              "type": "number",
-             "description": "foreign_week"
+             "description": "5 sesi"
             },
             "foreign_month": {
              "type": "number",
-             "description": "foreign_month"
+             "description": "20 sesi"
             },
             "foreign_history": {
              "type": "array",
@@ -2731,7 +2746,7 @@
      "Pasar"
     ],
     "summary": "Market Action: IHSG, breadth, tekanan",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Level IHSG dan breadth dari bar menit indeks; aggression_pct = (HAKA − HAKI) / (HAKA + HAKI) × 100 per bar (null bila belum ada).\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "date",
@@ -2810,123 +2825,13 @@
           "data": {
            "type": "object",
            "properties": {
+            "interval": {
+             "type": "string",
+             "description": "interval"
+            },
             "bars": {
              "type": "array",
              "description": "{time, ihsg, up, down, unchanged, breadth, aggression_pct}",
-             "items": {
-              "type": "object"
-             }
-            }
-           }
-          },
-          "meta": {
-           "$ref": "#/components/schemas/Meta"
-          },
-          "billing": {
-           "$ref": "#/components/schemas/Billing"
-          },
-          "request_id": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      }
-     },
-     "304": {
-      "description": "Tidak berubah (If-None-Match cocok). 0 kredit"
-     },
-     "400": {
-      "$ref": "#/components/responses/Error"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error"
-     },
-     "402": {
-      "$ref": "#/components/responses/Error"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error"
-     },
-     "429": {
-      "$ref": "#/components/responses/RateLimited"
-     }
-    }
-   }
-  },
-  "/market/extreme-results": {
-   "get": {
-    "operationId": "getMarketExtremeResults",
-    "tags": [
-     "Pasar"
-    ],
-    "summary": "Kalender extreme results",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
-    "parameters": [
-     {
-      "name": "month",
-      "in": "query",
-      "required": false,
-      "description": "YYYY-MM, default bulan ini",
-      "schema": {
-       "type": "string",
-       "example": "2026-11"
-      }
-     },
-     {
-      "name": "fields",
-      "in": "query",
-      "required": false,
-      "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
-      "schema": {
-       "type": "string",
-       "example": "time,price,lots,side"
-      }
-     },
-     {
-      "name": "format",
-      "in": "query",
-      "required": false,
-      "description": "Format respons",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "json",
-        "csv"
-       ],
-       "default": "json"
-      }
-     }
-    ],
-    "x-ptb-credit": "hit",
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "X-PTB-Credits-Charged": {
-        "$ref": "#/components/headers/Charged"
-       },
-       "X-PTB-Credits-Remaining": {
-        "$ref": "#/components/headers/Remaining"
-       },
-       "ETag": {
-        "$ref": "#/components/headers/ETag"
-       },
-       "RateLimit-Remaining": {
-        "$ref": "#/components/headers/RLRemaining"
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "data": {
-           "type": "object",
-           "properties": {
-            "days": {
-             "type": "array",
-             "description": "{date, weekday, trading, symbols[]}",
              "items": {
               "type": "object"
              }
@@ -3060,25 +2965,44 @@
           "data": {
            "type": "object",
            "properties": {
-            "code": {
+            "date": {
              "type": "string",
-             "description": "code"
+             "description": "date",
+             "format": "date"
             },
-            "iep": {
-             "type": "number",
-             "description": "Harga indikatif"
+            "slot": {
+             "type": "string",
+             "description": "HH:MM"
             },
-            "iev_lots": {
-             "type": "integer",
-             "description": "Volume indikatif"
+            "status": {
+             "type": "string",
+             "description": "status"
             },
-            "change_pct": {
-             "type": "number",
-             "description": "vs prev"
+            "as_of": {
+             "type": "string",
+             "description": "as_of",
+             "format": "date-time"
             },
-            "value": {
-             "type": "number",
-             "description": "value"
+            "highest_iep_gap": {
+             "type": "array",
+             "description": "{rank, code, prev, iep, iev_lots, change_pct, value}",
+             "items": {
+              "type": "object"
+             }
+            },
+            "lower_iep_gap": {
+             "type": "array",
+             "description": "Sama",
+             "items": {
+              "type": "object"
+             }
+            },
+            "largest_auction_value": {
+             "type": "array",
+             "description": "Sama",
+             "items": {
+              "type": "object"
+             }
             }
            }
           },
@@ -3435,7 +3359,7 @@
       "schema": {
        "type": "integer",
        "minimum": 1,
-       "maximum": 1000,
+       "maximum": 100,
        "default": 20
       }
      },
@@ -3497,6 +3421,27 @@
             "value": {
              "type": "number",
              "description": "Nilai metrik"
+            },
+            "event_date": {
+             "type": "string",
+             "description": "Tanggal event (frequency: terakhir)",
+             "format": "date"
+            },
+            "new_scripless_lots": {
+             "type": "integer",
+             "description": "Lot (frequency: total)"
+            },
+            "event_count": {
+             "type": "integer",
+             "description": "Hanya metric=frequency"
+            },
+            "pct_outstanding": {
+             "type": "number",
+             "description": "pct_outstanding"
+            },
+            "estimated_value": {
+             "type": "number",
+             "description": "Rp"
             }
            }
           },
@@ -3912,7 +3857,7 @@
      "Indeks"
     ],
     "summary": "Beberapa indeks sekaligus",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Maks 20 kode; kode tanpa data dilewati.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "codes",
@@ -3994,13 +3939,17 @@
              "type": "number",
              "description": "last"
             },
+            "prev": {
+             "type": "number",
+             "description": "prev"
+            },
             "change_pct": {
              "type": "number",
              "description": "change_pct"
             },
             "intraday": {
              "type": "array",
-             "description": "{time, close}",
+             "description": "{time, close} per menit",
              "items": {
               "type": "object"
              }
@@ -5976,7 +5925,7 @@
      "Saham"
     ],
     "summary": "Aliran asing satu saham",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Default papan reguler (RG). `board=ALL` = RG + NG per tanggal (close dari RG).\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "symbol",
@@ -6026,6 +5975,21 @@
         "ytd",
         "1y"
        ]
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web)",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG",
+        "NG",
+        "ALL"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -8380,7 +8344,7 @@
      "Order Flow"
     ],
     "summary": "Book events (wall ditarik, absorption)",
-    "description": "**Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar (min 5). Sesi selesai: 1 kredit per halaman",
+    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "symbol",
@@ -8407,7 +8371,7 @@
       "name": "percentile",
       "in": "query",
       "required": false,
-      "description": "percentile",
+      "description": "Persentil ukuran wall",
       "schema": {
        "type": "integer",
        "enum": [
@@ -8435,62 +8399,6 @@
       }
      },
      {
-      "name": "side",
-      "in": "query",
-      "required": false,
-      "description": "side",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "all",
-        "bid",
-        "ask"
-       ],
-       "default": "all"
-      }
-     },
-     {
-      "name": "from_time",
-      "in": "query",
-      "required": false,
-      "description": "Jam mulai dalam sesi, WIB (HH:MM[:SS])",
-      "schema": {
-       "type": "string",
-       "example": "09:00"
-      }
-     },
-     {
-      "name": "to_time",
-      "in": "query",
-      "required": false,
-      "description": "Jam akhir dalam sesi, WIB (HH:MM[:SS])",
-      "schema": {
-       "type": "string",
-       "example": "11:30"
-      }
-     },
-     {
-      "name": "limit",
-      "in": "query",
-      "required": false,
-      "description": "Baris per halaman",
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 1000,
-       "default": 1000
-      }
-     },
-     {
-      "name": "cursor",
-      "in": "query",
-      "required": false,
-      "description": "Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
       "name": "fields",
       "in": "query",
       "required": false,
@@ -8515,7 +8423,7 @@
       }
      }
     ],
-    "x-ptb-credit": "of",
+    "x-ptb-credit": "hit",
     "responses": {
      "200": {
       "description": "OK",
@@ -8539,41 +8447,8 @@
          "type": "object",
          "properties": {
           "data": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "properties": {
-             "time": {
-              "type": "string",
-              "description": "time",
-              "format": "date-time"
-             },
-             "kind": {
-              "type": "string",
-              "description": "kind"
-             },
-             "side": {
-              "type": "string",
-              "description": "side"
-             },
-             "price": {
-              "type": "number",
-              "description": "price"
-             },
-             "lots_from": {
-              "type": "integer",
-              "description": "lots_from"
-             },
-             "lots_to": {
-              "type": "integer",
-              "description": "lots_to"
-             },
-             "wall": {
-              "type": "boolean",
-              "description": "wall"
-             }
-            }
-           }
+           "type": "object",
+           "properties": {}
           },
           "meta": {
            "$ref": "#/components/schemas/Meta"
@@ -9194,7 +9069,7 @@
      "Broker"
     ],
     "summary": "Broker summary",
-    "description": "Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "symbol",
@@ -9309,6 +9184,19 @@
         "date"
        ],
        "default": "broker"
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -9436,7 +9324,7 @@
      "Broker"
     ],
     "summary": "Posisi bersih broker per hari",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "symbol",
@@ -9510,6 +9398,19 @@
         "retail"
        ],
        "default": "all"
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -9664,7 +9565,7 @@
      "Broker"
     ],
     "summary": "Broker Flow: net per broker, fase, asing vs lokal",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "symbol",
@@ -9737,6 +9638,19 @@
        "minimum": 1,
        "maximum": 200,
        "default": 6
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -9860,7 +9774,7 @@
      "Broker"
     ],
     "summary": "Inventori kumulatif broker (Stalker Inventori)",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "symbol",
@@ -9945,6 +9859,19 @@
       "description": "Paksa broker tertentu, dipisah koma",
       "schema": {
        "type": "string"
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -10075,7 +10002,7 @@
      "Broker"
     ],
     "summary": "Stock Quadrant: posisi tiap broker vs harga",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "symbol",
@@ -10129,6 +10056,19 @@
        "minimum": 1,
        "maximum": 200,
        "default": 50
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -10230,183 +10170,6 @@
     }
    }
   },
-  "/brokers/inventory": {
-   "get": {
-    "operationId": "getBrokersInventory",
-    "tags": [
-     "Broker"
-    ],
-    "summary": "Inventori broker × saham (chart)",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
-    "parameters": [
-     {
-      "name": "from",
-      "in": "query",
-      "required": false,
-      "description": "Awal rentang (YYYY-MM-DD, inklusif)",
-      "schema": {
-       "type": "string",
-       "format": "date",
-       "example": "2026-11-01"
-      }
-     },
-     {
-      "name": "to",
-      "in": "query",
-      "required": false,
-      "description": "Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir",
-      "schema": {
-       "type": "string",
-       "format": "date",
-       "example": "2026-11-27"
-      }
-     },
-     {
-      "name": "symbols",
-      "in": "query",
-      "required": false,
-      "description": "Daftar kode saham dipisah koma",
-      "schema": {
-       "type": "string",
-       "example": "BBCA,BBRI"
-      }
-     },
-     {
-      "name": "brokers",
-      "in": "query",
-      "required": false,
-      "description": "Dipisah koma",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "limit",
-      "in": "query",
-      "required": false,
-      "description": "Baris per halaman",
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 1000,
-       "default": 1000
-      }
-     },
-     {
-      "name": "cursor",
-      "in": "query",
-      "required": false,
-      "description": "Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "fields",
-      "in": "query",
-      "required": false,
-      "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
-      "schema": {
-       "type": "string",
-       "example": "time,price,lots,side"
-      }
-     },
-     {
-      "name": "format",
-      "in": "query",
-      "required": false,
-      "description": "Format respons",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "json",
-        "csv"
-       ],
-       "default": "json"
-      }
-     }
-    ],
-    "x-ptb-credit": "hit",
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "X-PTB-Credits-Charged": {
-        "$ref": "#/components/headers/Charged"
-       },
-       "X-PTB-Credits-Remaining": {
-        "$ref": "#/components/headers/Remaining"
-       },
-       "ETag": {
-        "$ref": "#/components/headers/ETag"
-       },
-       "RateLimit-Remaining": {
-        "$ref": "#/components/headers/RLRemaining"
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "data": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "properties": {
-             "symbol": {
-              "type": "string",
-              "description": "symbol"
-             },
-             "broker": {
-              "type": "string",
-              "description": "broker"
-             },
-             "points": {
-              "type": "array",
-              "description": "{date, value}",
-              "items": {
-               "type": "object"
-              }
-             }
-            }
-           }
-          },
-          "meta": {
-           "$ref": "#/components/schemas/Meta"
-          },
-          "billing": {
-           "$ref": "#/components/schemas/Billing"
-          },
-          "request_id": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      }
-     },
-     "304": {
-      "description": "Tidak berubah (If-None-Match cocok). 0 kredit"
-     },
-     "400": {
-      "$ref": "#/components/responses/Error"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error"
-     },
-     "402": {
-      "$ref": "#/components/responses/Error"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error"
-     },
-     "429": {
-      "$ref": "#/components/responses/RateLimited"
-     }
-    }
-   }
-  },
   "/brokers/{code}/activity": {
    "get": {
     "operationId": "getBrokersCodeActivity",
@@ -10414,7 +10177,7 @@
      "Broker"
     ],
     "summary": "Saham yang dibeli/dijual satu broker",
-    "description": "Rentang maks 100 hari.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Rentang maks 100 hari. Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "code",
@@ -10491,6 +10254,19 @@
         "desc"
        ],
        "default": "desc"
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -10644,7 +10420,7 @@
      "Broker"
     ],
     "summary": "Broker Stalker: jejak satu broker",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "code",
@@ -10713,6 +10489,19 @@
       "schema": {
        "type": "boolean",
        "default": true
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -10848,7 +10637,7 @@
      "Broker"
     ],
     "summary": "Broker Quadrant: posisi satu broker di banyak saham",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+    "description": "Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
     "parameters": [
      {
       "name": "code",
@@ -10887,6 +10676,19 @@
        "minimum": 1,
        "maximum": 200,
        "default": 50
+      }
+     },
+     {
+      "name": "board",
+      "in": "query",
+      "required": false,
+      "description": "Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "RG"
+       ],
+       "default": "RG"
       }
      },
      {
@@ -10945,264 +10747,6 @@
              "description": "{symbol, net_value, avg_price, price, distance_pct}",
              "items": {
               "type": "object"
-             }
-            }
-           }
-          },
-          "meta": {
-           "$ref": "#/components/schemas/Meta"
-          },
-          "billing": {
-           "$ref": "#/components/schemas/Billing"
-          },
-          "request_id": {
-           "type": "string"
-          }
-         }
-        }
-       }
-      }
-     },
-     "304": {
-      "description": "Tidak berubah (If-None-Match cocok). 0 kredit"
-     },
-     "400": {
-      "$ref": "#/components/responses/Error"
-     },
-     "401": {
-      "$ref": "#/components/responses/Error"
-     },
-     "402": {
-      "$ref": "#/components/responses/Error"
-     },
-     "404": {
-      "$ref": "#/components/responses/Error"
-     },
-     "429": {
-      "$ref": "#/components/responses/RateLimited"
-     }
-    }
-   }
-  },
-  "/screeners/broker": {
-   "get": {
-    "operationId": "getScreenersBroker",
-    "tags": [
-     "Screener"
-    ],
-    "summary": "Broker Screener (shark)",
-    "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
-    "parameters": [
-     {
-      "name": "from",
-      "in": "query",
-      "required": false,
-      "description": "Awal rentang (YYYY-MM-DD, inklusif)",
-      "schema": {
-       "type": "string",
-       "format": "date",
-       "example": "2026-11-01"
-      }
-     },
-     {
-      "name": "to",
-      "in": "query",
-      "required": false,
-      "description": "Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir",
-      "schema": {
-       "type": "string",
-       "format": "date",
-       "example": "2026-11-27"
-      }
-     },
-     {
-      "name": "range",
-      "in": "query",
-      "required": false,
-      "description": "Menimpa from/to",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "1M",
-        "3M",
-        "6M",
-        "YTD"
-       ]
-      }
-     },
-     {
-      "name": "extreme_only",
-      "in": "query",
-      "required": false,
-      "description": "Hanya daftar extreme",
-      "schema": {
-       "type": "boolean",
-       "default": false
-      }
-     },
-     {
-      "name": "broker",
-      "in": "query",
-      "required": false,
-      "description": "Filter broker terbaik",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "q",
-      "in": "query",
-      "required": false,
-      "description": "Cari kode saham/broker",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "sort",
-      "in": "query",
-      "required": false,
-      "description": "sort",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "diff_value",
-        "relative_value",
-        "symbol"
-       ],
-       "default": "diff_value"
-      }
-     },
-     {
-      "name": "order",
-      "in": "query",
-      "required": false,
-      "description": "Arah urutan",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "asc",
-        "desc"
-       ],
-       "default": "desc"
-      }
-     },
-     {
-      "name": "limit",
-      "in": "query",
-      "required": false,
-      "description": "Baris per halaman",
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "maximum": 1000,
-       "default": 1000
-      }
-     },
-     {
-      "name": "cursor",
-      "in": "query",
-      "required": false,
-      "description": "Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama",
-      "schema": {
-       "type": "string"
-      }
-     },
-     {
-      "name": "fields",
-      "in": "query",
-      "required": false,
-      "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
-      "schema": {
-       "type": "string",
-       "example": "time,price,lots,side"
-      }
-     },
-     {
-      "name": "format",
-      "in": "query",
-      "required": false,
-      "description": "Format respons",
-      "schema": {
-       "type": "string",
-       "enum": [
-        "json",
-        "csv"
-       ],
-       "default": "json"
-      }
-     }
-    ],
-    "x-ptb-credit": "hit",
-    "responses": {
-     "200": {
-      "description": "OK",
-      "headers": {
-       "X-PTB-Credits-Charged": {
-        "$ref": "#/components/headers/Charged"
-       },
-       "X-PTB-Credits-Remaining": {
-        "$ref": "#/components/headers/Remaining"
-       },
-       "ETag": {
-        "$ref": "#/components/headers/ETag"
-       },
-       "RateLimit-Remaining": {
-        "$ref": "#/components/headers/RLRemaining"
-       }
-      },
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "properties": {
-          "data": {
-           "type": "array",
-           "items": {
-            "type": "object",
-            "properties": {
-             "symbol": {
-              "type": "string",
-              "description": "symbol"
-             },
-             "days": {
-              "type": "integer",
-              "description": "days"
-             },
-             "status": {
-              "type": "string",
-              "description": "status"
-             },
-             "best_broker": {
-              "type": "string",
-              "description": "best_broker"
-             },
-             "best_broker_foreign": {
-              "type": "boolean",
-              "description": "best_broker_foreign"
-             },
-             "best_broker_relative_value": {
-              "type": "number",
-              "description": "best_broker_relative_value"
-             },
-             "total_buy": {
-              "type": "number",
-              "description": "total_buy"
-             },
-             "total_sell": {
-              "type": "number",
-              "description": "total_sell"
-             },
-             "total_diff": {
-              "type": "number",
-              "description": "total_diff"
-             },
-             "brokers": {
-              "type": "array",
-              "description": "brokers",
-              "items": {
-               "type": "object"
-              }
              }
             }
            }
@@ -12591,6 +12135,15 @@
        "PRE_OPEN",
        "BREAK"
       ]
+     },
+     "board": {
+      "type": "string",
+      "enum": [
+       "RG",
+       "NG",
+       "ALL"
+      ],
+      "description": "Papan yang dicakup angka: RG reguler, NG nego, ALL = RG + NG"
      },
      "limit": {
       "type": "integer"
