@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-02
 
 Synced with the current PTB Public API contract (68 operations).
 
