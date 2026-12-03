@@ -88,6 +88,7 @@ Sentinel yang tersedia: `ErrInvalidParams`, `ErrRangeTooLarge`, `ErrUnauthorized
 s, _ := ptb.NewStream()
 defer s.Close()
 s.Subscribe(ctx, "trades", []string{"BBCA", "BBRI"}, nil)
+s.Subscribe(ctx, "trades", []string{"TLKM"}, &ptb.SubscribeOptions{Extra: map[string]any{"backlog": 1000}}) // data awal: hanya 1.000 trade terakhir
 s.Subscribe(ctx, "orderflow", []string{"BBCA"}, &ptb.SubscribeOptions{TF: "1m"})
 for m, err := range s.Messages(ctx) {
     if err != nil { log.Fatal(err) }
