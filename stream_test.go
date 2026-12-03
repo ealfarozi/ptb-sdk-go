@@ -3,6 +3,7 @@ package ptb
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -54,7 +55,7 @@ func (f *fakeStream) handler(w http.ResponseWriter, r *http.Request) {
 				seq++
 				send(map[string]any{"type": "event", "channel": m["channel"], "symbol": sym, "seq": seq, "data": map[string]any{"price": 9850}})
 			}
-			if conn == 1 && m["channel"] == "trades" {
+			if conn == 1 && (m["channel"] == "trades" || m["channel"] == "orderflow") {
 				c.CloseNow()
 				return
 			}
@@ -117,6 +118,64 @@ func TestStreamReconnectResume(t *testing.T) {
 	}
 	if len(seqs) < 3 || seqs[0] != 1 || seqs[1] != 2 || seqs[2] != 3 || lastErr != "insufficient_credits" {
 		t.Fatalf("seqs=%v err=%s", seqs, lastErr)
+	}
+}
+
+func TestStreamResumesOnlyTrades(t *testing.T) {
+	f, url := startFake(t)
+	s, err := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL(url), StreamBackoff(10*time.Millisecond, 50*time.Millisecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = s.Subscribe(ctx, "orderflow", []string{"tlkm"}, nil)
+	events := 0
+	for m, err := range s.Messages(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m.Type == "event" {
+			events++
+			if events >= 4 {
+				break
+			}
+		}
+	}
+	_ = s.Close()
+	s.mu.Lock()
+	_, seen := s.lastSeq["orderflow:TLKM"]
+	s.mu.Unlock()
+	if !seen {
+		t.Fatal("expected a last seq for orderflow:TLKM")
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.conns != 2 {
+		t.Fatalf("conns=%d", f.conns)
+	}
+	var second []map[string]any
+	for _, o := range f.ops {
+		m := o[1].(map[string]any)
+		if m["op"] == "resume" {
+			t.Fatalf("unexpected resume for non-trades channel: %v", m)
+		}
+		if o[0].(int) == 2 {
+			second = append(second, m)
+		}
+	}
+	if len(second) == 0 || second[0]["op"] != "subscribe" || second[0]["channel"] != "orderflow" {
+		t.Fatalf("second %v", second)
+	}
+}
+
+func TestStreamExplicitResumeRejectsOtherChannels(t *testing.T) {
+	s, err := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL("ws://127.0.0.1:9"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Resume(context.Background(), "orderflow", "TLKM", 5); !errors.Is(err, ErrNotResumable) {
+		t.Fatalf("err=%v", err)
 	}
 }
 

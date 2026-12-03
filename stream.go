@@ -22,7 +22,12 @@ const DefaultStreamURL = "wss://api.papertobillion.com/v1/stream"
 // Channels defined in spec/asyncapi.json.
 var Channels = []string{"trades", "orderflow", "orderbook", "heatmap", "bigtrades", "bookevents", "quote", "index", "market", "picks"}
 
-var resumable = map[string]bool{"trades": true, "orderflow": true, "bigtrades": true, "bookevents": true, "orderbook": true, "heatmap": true, "quote": true, "index": true}
+// resumable lists the channels the server accepts op "resume" for; it answers
+// invalid_resume for any other channel, which is simply re-subscribed after a reconnect.
+var resumable = map[string]bool{"trades": true}
+
+// ErrNotResumable is returned by Resume for any channel other than "trades".
+var ErrNotResumable = errors.New("ptb: resume is only supported for channel \"trades\"")
 
 // StreamMessage is one message from /v1/stream. Type is "event", "error", ...
 type StreamMessage struct {
@@ -66,7 +71,8 @@ type sub struct {
 	extra       map[string]any
 }
 
-// Stream is a WebSocket client with automatic reconnect and resume from the last seq.
+// Stream is a WebSocket client with automatic reconnect. After a reconnect every channel is
+// re-subscribed; "trades" (the only resumable channel) is first resumed from the last seq.
 //
 //	s, _ := ptb.NewStream()
 //	s.Subscribe(ctx, "trades", []string{"BBCA"}, nil)
@@ -198,8 +204,12 @@ func (s *Stream) Unsubscribe(ctx context.Context, channel string, symbols []stri
 	return s.send(ctx, opMsg("unsubscribe", channel, syms, tf, nil))
 }
 
-// Resume explicitly resumes one symbol from fromSeq (normally automatic after reconnect).
+// Resume explicitly resumes one "trades" symbol from fromSeq (normally automatic after
+// reconnect). Other channels return ErrNotResumable.
 func (s *Stream) Resume(ctx context.Context, channel, symbol string, fromSeq int64) error {
+	if !resumable[channel] {
+		return ErrNotResumable
+	}
 	symbol = strings.ToUpper(symbol)
 	s.mu.Lock()
 	s.lastSeq[channel+":"+symbol] = fromSeq
@@ -234,7 +244,7 @@ func (s *Stream) connect(ctx context.Context) error {
 	s.mu.Lock()
 	s.conn = c
 	s.Connects++
-	// Same order as the official guide: resume what we already saw, then subscribe everything.
+	// Same order as the official guide: resume trades we already saw, then subscribe everything.
 	var msgs []map[string]any
 	keys := make([]string, 0, len(s.subs))
 	for k := range s.subs {

@@ -109,13 +109,23 @@ def load_ops(spec):
     return ops
 
 
+# Some contract fields are typed "integer" although the server sends decimals (percentages,
+# VWAP, fractions; their description says so). Typing them as integers would make strict
+# decoders (Go's encoding/json) fail on real responses, so they are widened to "number".
+_DECIMAL_HINT = re.compile(r"desimal|decimal|pecahan|\(%|%\)", re.I)
+
+
 def schema_types(s):
     t = s.get("type")
     if t is None:
         return [], False
     if isinstance(t, list):
-        return [x for x in t if x != "null"], "null" in t
-    return [t], bool(s.get("nullable"))
+        ts, nullable = [x for x in t if x != "null"], "null" in t
+    else:
+        ts, nullable = [t], bool(s.get("nullable"))
+    if ts == ["integer"] and _DECIMAL_HINT.search(s.get("description") or ""):
+        ts = ["number"]
+    return ts, nullable
 
 
 def doc_line(s):

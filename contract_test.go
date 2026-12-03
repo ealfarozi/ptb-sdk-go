@@ -102,7 +102,8 @@ func TestContractAgainstMock(t *testing.T) {
 					t.Fatalf("status %d", res.FieldByName("Status").Int())
 				}
 				b := res.FieldByName("Billing").Interface().(Billing)
-				if b.CreditsCharged == nil || b.HeaderCharged == nil {
+				// /quota/estimate is free and carries no billing block; the credit header is always present.
+				if b.HeaderCharged == nil || (b.CreditsCharged == nil && key != "POST /quota/estimate") {
 					t.Fatalf("billing not parsed: %+v", b)
 				}
 			})

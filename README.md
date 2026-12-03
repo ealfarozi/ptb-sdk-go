@@ -46,7 +46,7 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // header X-PT
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
 | `POST /batch` | `c.Batch(ctx, body, nil)` |
 
-Peta 68 operasi ada di `ptb.Operations`. Parameter angka opsional memakai pointer, misalnya `Limit: ptb.Int(500)`. Endpoint yang belum ada di SDK bisa dipanggil dengan `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
+Peta 69 operasi ada di `ptb.Operations`. Parameter angka opsional memakai pointer, misalnya `Limit: ptb.Int(500)`. Endpoint yang belum ada di SDK bisa dipanggil dengan `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
 
 ### Paging
 
@@ -56,6 +56,8 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
     _ = t.Lots // mengikuti meta.next_cursor, 1.000 baris (1 Kredit) per halaman
 }
 ```
+
+Biaya 1 Kredit per halaman berlaku kecuali untuk data trade sesi hari ini (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): ditagih 5 Kredit per 1.000 trade yang belum dibayar (minimal 5 per request), dan trade yang sudah dibayar dipakai bersama per akun + saham + hari.
 
 ### Kredit, ETag, dan 304
 
@@ -96,7 +98,7 @@ for m, err := range s.Messages(ctx) {
 }
 ```
 
-Kalau koneksi putus, SDK menyambung ulang dengan backoff, mengirim `resume` dari `seq` terakhir, lalu `subscribe` lagi. `ping` dikirim saat koneksi diam.
+Kalau koneksi putus, SDK menyambung ulang dengan backoff lalu `subscribe` lagi ke semua channel. Hanya channel `trades` yang di-`resume` dari `seq` terakhir per saham (trade yang dikirim ulang ditagih 5 Kredit per 1.000); channel lain cukup di-subscribe ulang dan melanjutkan dari data live. `ping` dikirim saat koneksi diam.
 
 Contoh lengkap ada di [`examples/`](examples).
 
@@ -115,14 +117,14 @@ c, err := ptb.New() // reads PTB_API_KEY
 q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 ```
 
-- **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 68 operations.
-- **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page).
+- **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 69 operations.
+- **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) is billed 5 Kredit per 1,000 not-yet-paid trades (minimum 5 per request), shared per account + symbol + day.
 - **Credits:** `Response.Billing` exposes the `billing` block and the `X-PTB-Credits-*` headers. `Response.RateLimit` is also available.
 - **ETag:** `ptb.IfNoneMatch(etag)`. A 304 sets `NotModified` and costs 0 Kredit.
 - **Retries:** 429, 5xx, 202, and network errors use exponential backoff with jitter. `Retry-After` is honoured.
 - **Idempotency:** automatic `Idempotency-Key` on every `POST`, stable across retries.
 - **Typed errors:** `*APIError` plus sentinels for every catalog code, matched with `errors.Is`.
-- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, resume from the last `seq`, and idle ping.
+- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed.
 
 See [`examples/`](examples).
 

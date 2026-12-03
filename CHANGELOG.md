@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.2.1 — 2026-12-03
+
+Synced with the current PTB Public API contract (69 operations).
+
+- New: `GET /brokers/foreign` (foreign broker list) as `Brokers.Foreign`.
+- New: `date` parameter on `Stocks.Orderbook`.
+- Breaking: parameters the server never supported have been removed (the server ignored them):
+  - `format` on every endpoint (the API returns JSON only; no CSV).
+  - `use_net` on `Brokers.Stalker`; `from`/`to`/`metrics` on `compare`; `since` on `Indices.IHSGFlow`;
+    `from`/`to`/`sort` on `Market.ForeignFlowStocks`; `board` on `Market.MostActive` and `Stocks.Trades`;
+    `date`/`only_conversions` on `Market.Scripless`; `days`/`month` on `Picks.Stats`; `group_by` on
+    `Stocks.BrokersSummary`; `from`/`to`/`sort`/`order` on `Stocks.CorporateActions`; `big`/`days` on
+    `Stocks.Orderflow`; `include` on `Stocks.Profile`; `view` on `Stocks.Scripless`; `indicators` on
+    `Stocks.Technical`; `days`/`mode`/`tick` on `Stocks.VolumeProfile`.
+  - `limit`/`cursor` on `Stocks.Heatmap` (REST heatmap serves finished sessions only, in one response).
+- Breaking: enums narrowed to what the server accepts: `Stocks.Ohlcv` interval `1d` only; `Indices.Get` interval
+  `1d` or `1m`; `board` is `RG`, `NG` or `TN` (no `ALL`) on `Market.Eod` and `Stocks.Ohlcv`; `Indices.IHSGFlow`
+  step 60 to 3600 seconds.
+- Default `order` is `desc` on every endpoint except `Market.Eod` (`asc`).
+- Response shapes follow the contract: several list endpoints (reference, indices, radar, rankings, most-active)
+  now return arrays; `Market.Bubbles`, `Market.NetFlow`, `Indices.IHSGFlow`, `Stocks.BigTrades`,
+  `Stocks.VolumeProfile` and `Brokers.Stalker` return one object, so their `...Iter` methods were removed
+  (as were the iterators for `Stocks.Heatmap` and `Stocks.Scripless`);
+  `Reference.Stocks` gained `StocksIter`.
+- Generator: response fields the contract types as `integer` but documents as decimals (`change_pct` on OHLCV,
+  most-active and pre-market auction, `delta_pct`/`vwap` on order flow and big trades, `pct_outstanding`, sector
+  `pressure`) are typed as floating-point numbers, so real responses decode correctly.
+- WebSocket: automatic resume after reconnect is sent only for `trades`, the only channel the server can resume
+  (it answered `invalid_resume` for the others). Other channels are re-subscribed and continue from live data.
+  `Stream.Resume` on another channel returns `ErrNotResumable`.
+- Fix: `Batch` now fills `Data` with `status` and `results` (the batch response has no `data` envelope, so `Data` was always nil).
+- Docs: today's trade data is billed 5 credits per 1,000 unpaid trades (min 5 per request), shared per
+  account + symbol + day; resume costs 5 credits per 1,000 resent trades; CSV mention removed.
+
 ## 0.2.0 — 2026-12-02
 
 Synced with the current PTB Public API contract (68 operations).
@@ -17,7 +51,7 @@ Synced with the current PTB Public API contract (68 operations).
 - Docs: build with a current Go release; stdlib fixes (net/http, crypto/x509) come from your toolchain, not this module.
 - Repo: Dependabot, protected `main` and release tags.
 
-## 0.1.0 (unreleased)
+## 0.1.0 — 2026-11-28
 
 - First version, generated from the PTB Public API contract (OpenAPI 1.0.0, AsyncAPI 1.0.0).
 - Typed client for all 71 `/v1` operations, cursor paging iterators, retries with backoff honouring `Retry-After`,

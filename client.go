@@ -25,7 +25,7 @@ import (
 )
 
 // Version of this SDK.
-const Version = "0.2.0"
+const Version = "0.2.1"
 
 // DefaultBaseURL is the production REST base URL.
 const DefaultBaseURL = "https://api.papertobillion.com/v1"
@@ -218,7 +218,7 @@ func headerInt(h http.Header, k string) *int64 {
 	return &n
 }
 
-// Raw performs an authenticated request and returns the unparsed response (e.g. format=csv). No retries.
+// Raw performs an authenticated request and returns the unparsed response. No retries.
 func (c *Client) Raw(ctx context.Context, method, path string, query url.Values) (*http.Response, error) {
 	req, err := c.newRequest(ctx, method, path, query, nil, &reqOpts{})
 	if err != nil {
@@ -349,6 +349,21 @@ func parse[T any](res *http.Response) (*Response[T], error) {
 	rid := out.RequestID
 	if err := json.Unmarshal(raw, out); err != nil {
 		return nil, fmt.Errorf("ptb: decode response: %w", err)
+	}
+	// POST /batch answers {status, results, billing} without a "data" envelope: expose the rest as Data.
+	var top map[string]json.RawMessage
+	if _, isMap := any(out.Data).(map[string]any); isMap && json.Unmarshal(raw, &top) == nil && top != nil {
+		if _, ok := top["data"]; !ok {
+			delete(top, "billing")
+			delete(top, "meta")
+			delete(top, "request_id")
+			if len(top) > 0 {
+				rest, _ := json.Marshal(top)
+				if err := json.Unmarshal(rest, &out.Data); err != nil {
+					return nil, fmt.Errorf("ptb: decode response: %w", err)
+				}
+			}
+		}
 	}
 	if out.RequestID == "" {
 		out.RequestID = rid

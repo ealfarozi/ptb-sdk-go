@@ -228,7 +228,21 @@ func TestConnectionError(t *testing.T) {
 }
 
 func TestOperationsCount(t *testing.T) {
-	if len(Operations) != 68 {
+	if len(Operations) != 69 {
 		t.Fatal(len(Operations))
+	}
+}
+
+func TestBatchWithoutDataEnvelope(t *testing.T) {
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok","results":[{"id":"a","status":200}],"billing":{"credits_charged":1,"balance_after":9}}`))
+	})
+	res, err := c.Batch(context.Background(), map[string]any{"items": []any{map[string]any{"id": "a", "path": "/stocks/BBCA/quote"}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Data["status"] != "ok" || len(res.Data["results"].([]any)) != 1 || *res.Billing.CreditsCharged != 1 {
+		t.Fatalf("data=%v billing=%+v", res.Data, res.Billing)
 	}
 }
