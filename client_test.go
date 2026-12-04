@@ -197,14 +197,34 @@ func TestIdempotencyKeyStable(t *testing.T) {
 	}
 }
 
-func TestGetHasNoIdempotencyKey(t *testing.T) {
+func TestGetIdempotencyKeyStable(t *testing.T) {
+	var keys []string
+	var mu sync.Mutex
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Idempotency-Key") != "" {
-			t.Error("unexpected key")
+		mu.Lock()
+		keys = append(keys, r.Header.Get("Idempotency-Key"))
+		n := len(keys)
+		mu.Unlock()
+		if n == 1 {
+			writeErr(w, 503, "x")
+			return
 		}
 		writeOK(w, map[string]any{}, nil)
 	})
+	if _, err := c.Account.Get(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if len(keys) != 2 || keys[0] == "" || keys[0] != keys[1] {
+		t.Fatalf("keys %v", keys)
+	}
 	_, _ = c.Account.Get(context.Background(), nil)
+	if keys[2] == "" || keys[2] == keys[0] {
+		t.Fatalf("new call must get a new key: %v", keys)
+	}
+	_, _ = Do[map[string]any](c, context.Background(), http.MethodGet, "/account", nil, nil, IdempotencyKey("mine"))
+	if keys[len(keys)-1] != "mine" {
+		t.Fatal(keys)
+	}
 }
 
 func TestNotModified(t *testing.T) {

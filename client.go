@@ -220,7 +220,7 @@ func headerInt(h http.Header, k string) *int64 {
 
 // Raw performs an authenticated request and returns the unparsed response. No retries.
 func (c *Client) Raw(ctx context.Context, method, path string, query url.Values) (*http.Response, error) {
-	req, err := c.newRequest(ctx, method, path, query, nil, &reqOpts{})
+	req, err := c.newRequest(ctx, method, path, query, nil, &reqOpts{idempotencyKey: newUUID()})
 	if err != nil {
 		return nil, err
 	}
@@ -248,8 +248,9 @@ func (c *Client) newRequest(ctx context.Context, method, path string, query url.
 	req.Header.Set("User-Agent", c.userAgent)
 	if method == http.MethodPost {
 		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Idempotency-Key", o.idempotencyKey)
 	}
+	// One key per logical call (GET included), reused on every retry of that call.
+	req.Header.Set("Idempotency-Key", o.idempotencyKey)
 	if o.ifNoneMatch != "" {
 		req.Header.Set("If-None-Match", o.ifNoneMatch)
 	}
@@ -266,7 +267,7 @@ func do[T any](c *Client, ctx context.Context, method, path string, query url.Va
 	for _, f := range opts {
 		f(o)
 	}
-	if method == http.MethodPost && o.idempotencyKey == "" {
+	if o.idempotencyKey == "" {
 		o.idempotencyKey = newUUID()
 	}
 	var payload []byte

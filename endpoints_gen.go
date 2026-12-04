@@ -37,7 +37,7 @@ type AccountBalanceData struct {
 // AccountUsageDataItem is generated from the OpenAPI schema.
 type AccountUsageDataItem struct {
 	At         string  `json:"at,omitempty"`          // Waktu request, ISO 8601 WIB
-	CacheHit   bool    `json:"cache_hit,omitempty"`   // true bila halaman sama diambil ulang dalam 60 detik (tidak ditagih)
+	CacheHit   bool    `json:"cache_hit,omitempty"`   // Disediakan untuk cache di masa depan; saat ini selalu false
 	Channel    string  `json:"channel,omitempty"`     // Jalur request: rest (HTTP) atau ws (koneksi WebSocket /v1/stream)
 	Credits    int64   `json:"credits,omitempty"`     // Kredit yang dipotong request ini
 	DurationMs float64 `json:"duration_ms,omitempty"` // Durasi (ms)
