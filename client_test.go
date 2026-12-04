@@ -102,7 +102,7 @@ func TestDataPreparing202(t *testing.T) {
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
 		n++
 		if n == 1 {
-			writeErr(w, 202, CodeDataPreparing)
+			writeErr(w, 202, CodeDataPreparingLegacy)
 			return
 		}
 		writeOK(w, []map[string]any{{"broker": "YP"}}, nil)
@@ -110,6 +110,35 @@ func TestDataPreparing202(t *testing.T) {
 	r, err := c.Stocks.BrokersInventory(context.Background(), "BBCA", nil)
 	if err != nil || len(r.Data) != 1 {
 		t.Fatalf("%v %+v", err, r)
+	}
+}
+
+func TestPreparing503Retried(t *testing.T) {
+	n := 0
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		n++
+		if n == 1 {
+			writeErr(w, 503, CodeDataPreparing)
+			return
+		}
+		writeOK(w, []map[string]any{{"broker": "YP"}}, nil)
+	})
+	r, err := c.Stocks.BrokersInventory(context.Background(), "BBCA", nil)
+	if err != nil || len(r.Data) != 1 || n != 2 {
+		t.Fatalf("n=%d %v %+v", n, err, r)
+	}
+}
+
+func TestPreparing503Exhausted(t *testing.T) {
+	n := 0
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		n++
+		writeErr(w, 503, CodeDataPreparing)
+	})
+	_, err := c.Stocks.BrokersInventory(context.Background(), "BBCA", nil)
+	var ae *APIError
+	if !errors.Is(err, ErrDataPreparing) || errors.Is(err, ErrServer) || !errors.As(err, &ae) || ae.Status != 503 || n < 2 {
+		t.Fatalf("n=%d err=%v", n, err)
 	}
 }
 

@@ -35,7 +35,7 @@
     },
     "orderflow": {
       "address": "orderflow",
-      "description": "Bar order flow live; opsi tf (default 1m). Pesan pertama type=snapshot berisi semua bar hari ini (alias lama: bars). Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham, resume 5 per 1.000 trade terlewat",
+      "description": "Bar order flow live; opsi tf (default 1m). Pesan pertama type=snapshot berisi semua bar hari ini (alias lama: bars). Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham",
       "messages": {
         "orderflow_subscribed": {
           "$ref": "#/components/messages/orderflow_subscribed"
@@ -74,7 +74,7 @@
     },
     "bigtrades": {
       "address": "bigtrades",
-      "description": "Big Trade p99; pesan pertama type=snapshot. Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham, resume 5 per 1.000 trade terlewat",
+      "description": "Big Trade p99; pesan pertama type=snapshot. Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham",
       "messages": {
         "bigtrades_subscribed": {
           "$ref": "#/components/messages/bigtrades_subscribed"
@@ -86,7 +86,7 @@
     },
     "bookevents": {
       "address": "bookevents",
-      "description": "Event book baru (dicek tiap 5 detik). Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham, resume 5 per 1.000 trade terlewat",
+      "description": "Event book baru (dicek tiap 5 detik). Kredit: 5 kredit per DETIK per saham (tanpa data awal)",
       "messages": {
         "bookevents_subscribed": {
           "$ref": "#/components/messages/bookevents_subscribed"
@@ -146,7 +146,7 @@
     },
     "picks": {
       "address": "picks",
-      "description": "Picks hari ini, dikirim saat berubah (symbols boleh kosong). Kredit: Gratis",
+      "description": "Picks hari ini, dikirim saat berubah (symbols boleh kosong). Kredit: 1 kredit per menit (satu langganan, tanpa symbols)",
       "messages": {
         "picks_subscribed": {
           "$ref": "#/components/messages/picks_subscribed"
@@ -451,7 +451,7 @@
                     "description": "buy_lots − sell_lots dalam bar (lot); positif = HAKA dominan"
                   },
                   "delta_pct": {
-                    "type": "integer",
+                    "type": "number",
                     "description": "Delta ÷ (buy_lots + sell_lots) × 100 (%), 2 desimal; 0 bila bar tanpa transaksi bersisi (mis. bar lelang)"
                   },
                   "high": {
@@ -496,7 +496,7 @@
                     "description": "Nilai transaksi (Rp)"
                   },
                   "vwap": {
-                    "type": "integer",
+                    "type": "number",
                     "description": "VWAP bar: nilai ÷ volume dalam bar (Rp, desimal)"
                   }
                 }
@@ -620,7 +620,7 @@
                   "description": "buy_lots − sell_lots dalam bar (lot); positif = HAKA dominan"
                 },
                 "delta_pct": {
-                  "type": "integer",
+                  "type": "number",
                   "description": "Delta ÷ (buy_lots + sell_lots) × 100 (%), 2 desimal; 0 bila bar tanpa transaksi bersisi (mis. bar lelang)"
                 },
                 "high": {
@@ -665,7 +665,7 @@
                   "description": "Nilai transaksi (Rp)"
                 },
                 "vwap": {
-                  "type": "integer",
+                  "type": "number",
                   "description": "VWAP bar: nilai ÷ volume dalam bar (Rp, desimal)"
                 }
               },
@@ -1113,7 +1113,7 @@
                         "description": "Total nilai order ini (Rp)"
                       },
                       "vwap": {
-                        "type": "integer",
+                        "type": "number",
                         "description": "Harga rata-rata tertimbang order ini: nilai ÷ lembar (Rp, 2 desimal)"
                       }
                     }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — 2026-12-04
+
+- Fix: the server signals "data is being prepared" with HTTP 503 and error code `preparing`. This now maps to `ErrDataPreparing` (still retried like any 503; no longer matches `ErrServer`); the legacy HTTP 202 `data_preparing` is still accepted.
+- Spec: `spec/asyncapi.json` synced (picks 1 Kredit per minute; bookevents without initial data or resume; resume only on `trades`; `delta_pct`/`vwap` are numbers).
+- README: retry note and WebSocket rates updated.
+
 ## 0.2.1 — 2026-12-03
 
 Synced with the current PTB Public API contract (69 operations).

@@ -14,7 +14,9 @@ const (
 	CodeInsufficientCredits = "insufficient_credits"
 	CodeSymbolNotFound      = "symbol_not_found"
 	CodeRateLimited         = "rate_limited"
-	CodeDataPreparing       = "data_preparing"
+	CodeDataPreparing       = "preparing" // HTTP 503 while data is being prepared
+	// CodeDataPreparingLegacy is the code older servers sent with HTTP 202.
+	CodeDataPreparingLegacy = "data_preparing"
 )
 
 // Sentinel errors; match with errors.Is(err, ptb.ErrInsufficientCredits).
@@ -26,7 +28,7 @@ var (
 	ErrNotFound            = errors.New("ptb: not_found")
 	ErrSymbolNotFound      = errors.New("ptb: symbol_not_found")
 	ErrRateLimited         = errors.New("ptb: rate_limited")
-	ErrDataPreparing       = errors.New("ptb: data_preparing")
+	ErrDataPreparing       = errors.New("ptb: preparing")
 	ErrServer              = errors.New("ptb: server_error")
 	ErrMissingAPIKey       = errors.New("ptb: API key missing: use WithAPIKey or set PTB_API_KEY")
 )
@@ -69,9 +71,9 @@ func (e *APIError) Is(target error) bool {
 	case ErrRateLimited:
 		return e.Code == CodeRateLimited || e.Status == 429
 	case ErrDataPreparing:
-		return e.Code == CodeDataPreparing || e.Status == 202
+		return e.Code == CodeDataPreparing || e.Code == CodeDataPreparingLegacy || e.Status == 202
 	case ErrServer:
-		return e.Status >= 500
+		return e.Status >= 500 && e.Code != CodeDataPreparing
 	}
 	return false
 }

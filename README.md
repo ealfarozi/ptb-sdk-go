@@ -71,7 +71,7 @@ if b.NotModified { /* 304, 0 Kredit */ }
 
 ### Retry dan idempotency
 
-Status 429, 5xx, 202 (`data_preparing`), dan error jaringan diulang otomatis (`WithMaxRetries(3)`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap `POST` membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `ptb.IdempotencyKey("...")`.
+Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), dan error jaringan diulang otomatis (`WithMaxRetries(3)`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap `POST` membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `ptb.IdempotencyKey("...")`.
 
 ### Error
 
@@ -98,7 +98,7 @@ for m, err := range s.Messages(ctx) {
 }
 ```
 
-Kalau koneksi putus, SDK menyambung ulang dengan backoff lalu `subscribe` lagi ke semua channel. Hanya channel `trades` yang di-`resume` dari `seq` terakhir per saham (trade yang dikirim ulang ditagih 5 Kredit per 1.000); channel lain cukup di-subscribe ulang dan melanjutkan dari data live. `ping` dikirim saat koneksi diam.
+Kalau koneksi putus, SDK menyambung ulang dengan backoff lalu `subscribe` lagi ke semua channel. Hanya channel `trades` yang di-`resume` dari `seq` terakhir per saham (trade yang dikirim ulang ditagih 5 Kredit per 1.000); channel lain cukup di-subscribe ulang dan melanjutkan dari data live. Tarif channel tercantum di `spec/asyncapi.json`; misalnya `picks` 1 Kredit per menit (satu langganan, tanpa `symbols`) dan `bookevents` 5 Kredit per detik per saham tanpa data awal dan tanpa resume. `ping` dikirim saat koneksi diam.
 
 Contoh lengkap ada di [`examples/`](examples).
 
@@ -121,10 +121,10 @@ q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 - **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) is billed 5 Kredit per 1,000 not-yet-paid trades (minimum 5 per request), shared per account + symbol + day.
 - **Credits:** `Response.Billing` exposes the `billing` block and the `X-PTB-Credits-*` headers. `Response.RateLimit` is also available.
 - **ETag:** `ptb.IfNoneMatch(etag)`. A 304 sets `NotModified` and costs 0 Kredit.
-- **Retries:** 429, 5xx, 202, and network errors use exponential backoff with jitter. `Retry-After` is honoured.
+- **Retries:** 429, 5xx (including 503 `preparing` while data is being prepared), and network errors use exponential backoff with jitter. `Retry-After` is honoured.
 - **Idempotency:** automatic `Idempotency-Key` on every `POST`, stable across retries.
 - **Typed errors:** `*APIError` plus sentinels for every catalog code, matched with `errors.Is`.
-- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed.
+- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Per-channel rates are listed in `spec/asyncapi.json` (e.g. `picks` costs 1 Kredit per minute; `bookevents` 5 Kredit per second per symbol, with no initial data and no resume).
 
 See [`examples/`](examples).
 
