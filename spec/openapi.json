@@ -3,7 +3,7 @@
   "info": {
     "title": "PTB Public API",
     "version": "1.0.0",
-    "description": "Data dan analitik saham Bursa Efek Indonesia dari PTB: harga, order flow, HAKA/HAKI, Big Trade, broker, asing, sektor, dan radar. Semua dalam format JSON (atau CSV), dengan batas biaya yang jelas.\n\n\n## Mulai dalam 2 menit\n\n1. Masuk ke [Console](https://developers.papertobillion.com/console) dengan akun PTB, lalu [beli paket Kredit](https://developers.papertobillion.com/console#buy).\n2. Buka [API Keys → Buat key](https://developers.papertobillion.com/console#keys). Key `ptbk_live_...` hanya tampil sekali, jadi simpan baik-baik.\n3. Panggil API:\n\n```bash\ncurl https://api.papertobillion.com/v1/stocks/BBCA/ohlcv?interval=1d&from=2026-11-01 \\\n  -H \"Authorization: Bearer $PTB_API_KEY\"\n```\n\n## Kredit\n\nSatu saldo **Kredit** dipakai untuk REST dan WebSocket. Kredit ini terpisah dari token Play.\n\n| Data | Biaya |\n|---|---|\n| Akun, saldo, pemakaian, estimasi, referensi | 0 |\n| Semua endpoint data lain | 1 kredit per hit (per halaman 1.000 baris) |\n| Order Flow, trades, Big Trade, volume profile, auction (**sesi hari ini**) | 5 kredit per 1.000 trade yang belum dibayar, minimal 5 per request (lihat contoh di bawah) |\n| Book events, net flow, bubbles (sesi hari ini, atau sesi selesai lewat `date` maks 180 hari) | 1 kredit per hit |\n| Heatmap (**sesi hari ini**) | 5 kredit per menit yang belum dibayar |\n| WebSocket trades/orderflow/bigtrades/bookevents | Data awal 5 per 1.000 trade, lalu 5 kredit per detik per saham |\n| WebSocket orderbook | 1 kredit per detik per saham |\n| WebSocket heatmap (order book maks 10 level per sisi tiap 5 detik) | 5 kredit per menit per saham |\n| WebSocket quote / index | 1 kredit per menit per saham/indeks |\n| WebSocket market (`net_flow` atau `bubbles`) | 5 kredit per menit per jenis |\n| WebSocket picks | Gratis |\n| Respons 304, error, dan 429 | 0 |\n\nTarif WebSocket hanya berlaku selama jam sesi. Istirahat siang dan waktu di luar sesi tidak ditagih.\n\n### Cara menghitung biaya data trade sesi hari ini\n\nUntuk Order Flow, trades, Big Trade, volume profile, dan auction pada **sesi hari ini**, biaya tidak dihitung per request, melainkan per jumlah transaksi yang **belum Anda bayar** untuk saham itu di hari itu:\n\n- Biaya = 5 kredit × (jumlah trade belum dibayar ÷ 1.000, dibulatkan ke atas), **minimal 5 kredit per request**.\n- Parameter `limit`, `sort`, dan filter lain **tidak mengubah biaya**. `limit=1` tetap membayar trade yang belum dibayar.\n- Catatan \"sudah dibayar\" berlaku per akun + saham + hari dan **dipakai bersama** kelima endpoint di atas.\n\nContoh untuk BBCA pada satu hari:\n\n| Waktu | Total trade BBCA sejauh ini | Belum dibayar | Biaya request |\n|---|---|---|---|\n| 10:00, request pertama hari itu | 17.000 | 17.000 | 5 × 17 = **85 kredit** |\n| 10:01 | 17.300 | 300 | **5 kredit** (minimum) |\n| 11:00 | 21.400 | 4.100 | 5 × 5 = **25 kredit** |\n| 11:00, Order Flow BBCA | 21.400 | 0 | **5 kredit** (minimum) |\n\nUntuk sesi yang sudah selesai, biayanya 1 kredit per halaman (1.000 baris).\n\nJika Anda hanya butuh harga dan transaksi terakhir yang sering diperbarui, `/stocks/{symbol}/quote` (1 kredit per request) jauh lebih hemat. Untuk aliran setiap transaksi, gunakan WebSocket `trades`. Biaya pasti setiap request terlihat di header `X-PTB-Credits-Charged` dan bisa dicek dulu lewat `POST /quota/estimate` (gratis).\n\nAda dua sumber kredit:\n\n- **Prepaid:** berlaku 30 hari sejak dibeli. Kredit yang paling lama dipakai lebih dulu.\n- **Langganan tahunan:** kuota bulanan yang di-reset pada tanggal pembelian. Sisa kuota hangus saat reset. Kuota bulanan dipakai lebih dulu daripada kredit prepaid.\n\nSetiap respons membawa header `X-PTB-Credits-Charged` dan `X-PTB-Credits-Remaining`.\n\n## Paket & harga\n\n**Prepaid** (berlaku 30 hari, kredit terlama dipakai lebih dulu). Semua paket prepaid: 150 request/menit, 2 koneksi WS, 10 saham live bersamaan, batch 10, 3 key.\n\n| Paket | Kredit | Harga | Per kredit |\n|---|---|---|---|\n| Starter | 20.000 | Rp140.000 | Rp7 |\n| Builder | 60.000 | Rp360.000 | Rp6 |\n| Scale | 200.000 | Rp1.000.000 | Rp5 |\n\n**Langganan tahunan** (bayar setahun di muka; kuota di-reset tiap bulan pada tanggal beli; sisa hangus; upgrade prorata sisa bulan).\n\n| Paket | Kuota/bulan | Harga/tahun | Request/menit | WS | Saham live | Batch | Key |\n|---|---|---|---|---|---|---|---|\n| Dev | 30.000 | Rp2.160.000 | 300 | 5 | 50 | 25 | 5 |\n| Pro | 120.000 | Rp7.200.000 | 600 | 10 | 100 | 50 | 10 |\n| Business | 400.000 | Rp21.600.000 | 1.200 | 20 | 250 | 100 | 20 |\n\n**Enterprise:** harga kontrak. Semua saham live bersamaan. Cocok untuk streaming trade realtime banyak saham, batas di atas Business, kuota khusus, SLA, dan dukungan prioritas. Hubungi kami lewat email [papertobillion@gmail.com](mailto:papertobillion@gmail.com) atau WhatsApp [+62 881-0122-73609](https://wa.me/62881012273609).\n\n## Paging\n\nEndpoint daftar mengembalikan maksimal `limit=1000` baris per halaman. Kalau masih ada halaman berikutnya, kirim `cursor=<meta.next_cursor>` dengan filter yang sama. Cursor tertutup dan ditandatangani, sehingga filter tidak bisa diubah di tengah jalan. Setiap halaman dihitung 1 hit. Mengambil ulang cursor yang sama dalam 60 detik tidak ditagih.\n\nAgar hemat:\n\n- Gunakan `fields=` untuk memilih kolom yang dibutuhkan saja.\n- Simpan `ETag`, lalu kirim kembali lewat header `If-None-Match`. Kalau data belum berubah, server membalas 304 tanpa biaya.\n- Untuk seluruh pasar, gunakan `/market/eod` atau `/market/net-flow`. Satu halaman berisi semua saham, jadi biayanya hanya 1 kredit.\n\n## Rate limit\n\n| Paket | Request/menit | Request berat paralel | Koneksi WS | Saham live bersamaan | Item batch |\n|---|---|---|---|---|---|\n| Prepaid | 150 (burst 25/detik) | 2 | 2 | 10 | 10 |\n| Dev | 300 (burst 50/detik) | 4 | 5 | 50 | 25 |\n| Pro | 600 (burst 100/detik) | 6 | 10 | 100 | 50 |\n| Business | 1.200 (burst 200/detik) | 10 | 20 | 250 | 100 |\n| Enterprise | kontrak | kontrak | kontrak | semua saham | kontrak |\n\nBatas dihitung per akun (semua key berbagi jatah). **Saham live bersamaan** = jumlah saham unik yang sedang di-subscribe lewat WebSocket di semua koneksi akun; satu saham di beberapa channel dihitung 1, dan channel seluruh pasar (`market`, `index`, `picks`) tidak dihitung. Ini bukan batas akses: semua saham tetap bisa diakses lewat REST dan bisa di-subscribe bergantian. Ada juga batas global untuk melindungi layanan. Key yang berulang kali melanggar batas (lebih dari 1.000 kali 429 dalam 10 menit) ditahan otomatis selama 15 menit.\n\nHeader `RateLimit-Limit`, `RateLimit-Remaining`, dan `RateLimit-Reset` dikirim di setiap respons. Kalau batas terlewati, server membalas `429` dengan `Retry-After`, dan tidak ada kredit yang dipotong.\n\n## Error\n\n```json\n{\"error\":{\"code\":\"insufficient_credits\",\"message\":\"Saldo Kredit tidak cukup\",\"docs_url\":\"https://developers.papertobillion.com/errors#insufficient_credits\"},\"request_id\":\"req_...\"}\n```\n\n| Kode | Status HTTP | Artinya |\n|---|---|---|\n| `invalid_params` | 400 | Parameter tidak valid |\n| `unauthorized` | 401 | Key tidak valid atau dicabut |\n| `insufficient_credits` | 402 | Saldo Kredit tidak cukup |\n| `symbol_not_found` | 404 | Kode saham tidak dikenal |\n| `range_too_large` | 400 | Rentang tanggal melebihi batas |\n| `rate_limited` | 429 | Rate limit terlewati |\n| `data_preparing` | 202 | Data sedang disiapkan; ulangi setelah `Retry-After` |\n| `preparing` | 503 | Sesi selesai yang pertama kali diminta sedang disiapkan (gratis); ulangi ±1–2 menit |\n\n## Waktu & sesi\n\n- Semua tanggal memakai WIB (`YYYY-MM-DD`). Waktu memakai format ISO-8601 `+07:00`.\n- `meta.session_status` bernilai `LIVE` (sesi berjalan, data terus bertambah), `BREAK` (istirahat siang), `CLOSED` (sesi selesai, data final), atau `PRE_OPEN` (pra-pembukaan).\n- Data historis tersedia sampai 180 hari ke belakang.\n- Selama sesi berjalan, kode broker pada trade tidak dibuka.\n\n## Timestamp & keterlambatan data\n\n**Field `time` pada trade adalah jam transaksi dari bursa**, bukan jam data kami terima. Presisinya detik (bursa tidak mengirim pecahan detik), dalam WIB. Ini berlaku untuk REST `/stocks/{symbol}/trades` dan WebSocket `trades`. Urutan transaksi dalam satu detik dijaga oleh `seq` (nomor urut trade dalam sesi, mulai 1).\n\nKeterlambatan yang kami ukur di produksi (2 Des 2026, sesi I, sekitar 1.300–1.700 trade per menit):\n\n| Tahap | p50 | p95 |\n|---|---|---|\n| Jam transaksi bursa → data diterima sistem PTB | ±0,7 detik | ±1,2 detik |\n| Diterima → siap dikirim ke klien (pemrosesan internal) | < 5 ms | < 10 ms |\n\nAngka tahap pertama sudah termasuk pembulatan hingga 1 detik karena jam transaksi bursa tidak punya pecahan detik, sehingga keterlambatan sebenarnya sedikit lebih kecil. Waktu jaringan dari server kami ke aplikasi Anda belum termasuk.\n\n- **WebSocket** `trades` mengirim setiap trade segera setelah diterima, tanpa jeda batch. Pilih ini untuk data paling cepat.\n- **REST** membaca data terbaru saat request dibuat. `/stocks/{symbol}/quote` (1 kredit) menunjukkan harga dan statistik terakhir, plus `last_trade_time` (jam transaksi terakhir dari bursa) dan `last_trade_seq` (nomor urutnya). Bandingkan `last_trade_seq` dengan request sebelumnya untuk tahu apakah ada transaksi baru. `/stocks/{symbol}/trades?sort=time_desc&limit=1` mengembalikan transaksi terakhir saja, tanpa menarik seluruh transaksi hari itu.\n\n## Batas harga (ARA/ARB) & status perdagangan\n\n`/stocks/{symbol}/quote` mengembalikan batas auto reject hari ini:\n\n| Field | Arti |\n|---|---|\n| `ara` / `arb` | Harga tertinggi/terendah yang boleh ditransaksikan hari ini (Rp) |\n| `base_price` | Harga dasar dari bursa yang dipakai menghitung batas (biasanya penutupan sebelumnya; berbeda setelah aksi korporasi) |\n| `board_type` | `regular` atau `watch_call` (Papan Pemantauan Khusus) |\n| `at_ara` / `at_arb` | `true` bila harga terakhir sudah menyentuh batas |\n| `notations` | Huruf notasi khusus BEI yang berlaku hari ini, mis. `[\"E\"]`; kosong bila tidak ada |\n\nAturan: papan Watch Call 10% naik/turun. Papan reguler menurut harga dasar: ≤ Rp200 35%, Rp200–5.000 25%, > Rp5.000 20%. Hasilnya dibulatkan ke fraksi harga yang berlaku. Batas hanya untuk saham biasa (kode 4 huruf); untuk waran/right nilainya `null`. Status suspensi belum tersedia di API.\n\n## Kedalaman order book\n\nOrder book berisi **maksimal 10 level harga terbaik per sisi** (10 bid dan 10 offer). Ini berlaku untuk REST `/stocks/{symbol}/orderbook`, `/stocks/{symbol}/heatmap`, dan WebSocket `orderbook`/`heatmap`. Antrean di luar 10 level teratas tidak tersedia. Tiap level berisi harga, total lot, dan jumlah order; rincian per order tidak tersedia.\n\n## Contoh respons asli\n\nSetiap endpoint di Referensi API menampilkan **contoh respons asli** yang kami ambil dari produksi saat sesi bursa berjalan, bukan data karangan. Array dipangkas jadi 3 elemen agar ringkas. Setiap field dijelaskan di skema respons endpoint tersebut. Contoh pesan WebSocket asli ada di halaman WebSocket dan `asyncapi.json`.\n\n## WebSocket\n\nKoneksi: `wss://api.papertobillion.com/v1/stream` dengan header `Authorization: Bearer ptbk_live_...`\n\n```json\n{\"op\":\"subscribe\",\"channel\":\"trades\",\"symbols\":[\"BBCA\"]}\n{\"type\":\"event\",\"channel\":\"trades\",\"symbol\":\"BBCA\",\"seq\":48212,\"time\":\"2026-12-02T11:55:52.000+07:00\",\"schema_version\":\"1.0\",\"data\":{\"price\":6125,\"lots\":50,\"value\":30625000,\"side\":\"buy\"}}\n{\"op\":\"resume\",\"channel\":\"trades\",\"symbol\":\"BBCA\",\"from_seq\":48212}\n```\n\nData awal: saat subscribe, `trades` mengirim trade hari ini lebih dulu (5 kredit per 1.000 trade yang belum pernah dibayar), lalu lanjut realtime. Agar tidak menerima seluruh hari, tambahkan `\"backlog\":1000` untuk hanya menerima 1.000 trade terakhir (ditagih 5 kredit per 1.000 yang dikirim). `seq` tetap nomor urut trade sejak awal hari, jadi `resume` tetap berlaku.\n\n```json\n{\"op\":\"subscribe\",\"channel\":\"trades\",\"symbols\":[\"BBCA\"],\"backlog\":1000}\n```\n"
+    "description": "Data dan analitik saham Bursa Efek Indonesia dari PTB: harga, order flow, HAKA/HAKI, Big Trade, broker, asing, sektor, dan radar. Semua dalam format JSON, dengan batas biaya yang jelas.\n\n\n## Mulai dalam 2 menit\n\n1. Masuk ke [Console](https://developers.papertobillion.com/console) dengan akun PTB, lalu [beli paket Kredit](https://developers.papertobillion.com/console#buy).\n2. Buka [API Keys → Buat key](https://developers.papertobillion.com/console#keys). Key `ptbk_live_...` hanya tampil sekali, jadi simpan baik-baik.\n3. Panggil API:\n\n```bash\ncurl https://api.papertobillion.com/v1/stocks/BBCA/ohlcv?interval=1d&from=2026-11-01 \\\n  -H \"Authorization: Bearer $PTB_API_KEY\"\n```\n\n## Kredit\n\nSatu saldo **Kredit** dipakai untuk REST dan WebSocket. Kredit ini terpisah dari token Play.\n\n| Data | Biaya |\n|---|---|\n| Akun, saldo, pemakaian, estimasi | 0 |\n| Referensi (saham, broker, indeks, sektor, kalender) dan watchlist | 1 kredit per hit |\n| Semua endpoint data lain | 1 kredit per hit (per halaman 1.000 baris) |\n| Trades, trades summary, Order Flow, Big Trade, volume profile, auction, flow summary, pressure (**sesi hari ini**) | 5 kredit per 1.000 trade yang belum dibayar, minimal 5 per request (lihat contoh di bawah) |\n| Book events (per halaman 1.000 event), net flow, bubbles (sesi hari ini, atau sesi selesai lewat `date` maks 180 hari) | 1 kredit per hit/halaman |\n| Heatmap REST (hanya sesi yang sudah selesai; sesi berjalan lewat WebSocket `heatmap`) | 1 kredit per halaman (maks 1.000 kolom) |\n| `POST /batch` | Gratis; biaya = jumlah biaya tiap item |\n| WebSocket trades/orderflow/bigtrades | Data awal 5 per 1.000 trade, lalu 5 kredit per detik per saham |\n| WebSocket bookevents | 5 kredit per detik per saham (tanpa biaya data awal) |\n| WebSocket orderbook | 1 kredit per detik per saham |\n| WebSocket heatmap (order book maks 10 level per sisi tiap 5 detik) | 5 kredit per menit per saham |\n| WebSocket quote / index | 1 kredit per menit per saham/indeks |\n| WebSocket market (`net_flow` atau `bubbles`) | 5 kredit per menit per jenis |\n| WebSocket picks | 1 kredit per menit |\n| Respons 304, error, dan 429 | 0 |\n\nTarif WebSocket hanya berlaku selama jam sesi. Istirahat siang dan waktu di luar sesi tidak ditagih.\n\n### Cara menghitung biaya data trade sesi hari ini\n\nUntuk trades, trades summary, Order Flow, Big Trade, volume profile, auction, flow summary, dan pressure pada **sesi hari ini**, biaya tidak dihitung per request, melainkan per jumlah transaksi yang **belum Anda bayar** untuk saham itu di hari itu:\n\n- Biaya = 5 kredit × (jumlah trade belum dibayar ÷ 1.000, dibulatkan ke atas), **minimal 5 kredit per request**.\n- Parameter `limit`, `sort`, dan filter lain **tidak mengubah biaya**. `limit=1` tetap membayar trade yang belum dibayar.\n- Catatan \"sudah dibayar\" berlaku per akun + saham + hari dan **dipakai bersama** kedelapan endpoint di atas.\n\nContoh untuk BBCA pada satu hari:\n\n| Waktu | Total trade BBCA sejauh ini | Belum dibayar | Biaya request |\n|---|---|---|---|\n| 10:00, request pertama hari itu | 17.000 | 17.000 | 5 × 17 = **85 kredit** |\n| 10:01 | 17.300 | 300 | **5 kredit** (minimum) |\n| 11:00 | 21.400 | 4.100 | 5 × 5 = **25 kredit** |\n| 11:00, Order Flow BBCA | 21.400 | 0 | **5 kredit** (minimum) |\n\nUntuk sesi yang sudah selesai, biayanya 1 kredit per halaman (1.000 baris).\n\nJika Anda hanya butuh harga dan transaksi terakhir yang sering diperbarui, `/stocks/{symbol}/quote` (1 kredit per request) jauh lebih hemat. Untuk aliran setiap transaksi, gunakan WebSocket `trades`. Biaya pasti setiap request terlihat di header `X-PTB-Credits-Charged` dan bisa dicek dulu lewat `POST /quota/estimate` (gratis).\n\nAda dua sumber kredit:\n\n- **Prepaid:** berlaku 30 hari sejak dibeli. Kredit yang paling lama dipakai lebih dulu.\n- **Langganan tahunan:** kuota bulanan yang di-reset pada tanggal pembelian. Sisa kuota hangus saat reset. Kuota bulanan dipakai lebih dulu daripada kredit prepaid.\n\nSetiap respons membawa header `X-PTB-Credits-Charged` dan `X-PTB-Credits-Remaining`.\n\n## Paket & harga\n\n**Prepaid** (berlaku 30 hari, kredit terlama dipakai lebih dulu). Semua paket prepaid: 150 request/menit, 2 koneksi WS, 10 saham live bersamaan, batch 10, 3 key.\n\n| Paket | Kredit | Harga | Per kredit |\n|---|---|---|---|\n| Starter | 20.000 | Rp140.000 | Rp7 |\n| Builder | 60.000 | Rp360.000 | Rp6 |\n| Scale | 200.000 | Rp1.000.000 | Rp5 |\n\n**Langganan tahunan** (bayar setahun di muka; kuota di-reset tiap bulan pada tanggal beli; sisa hangus; upgrade prorata sisa bulan).\n\n| Paket | Kuota/bulan | Harga/tahun | Request/menit | WS | Saham live | Batch | Key |\n|---|---|---|---|---|---|---|---|\n| Dev | 30.000 | Rp2.160.000 | 300 | 5 | 50 | 25 | 5 |\n| Pro | 120.000 | Rp7.200.000 | 600 | 10 | 100 | 50 | 10 |\n| Business | 400.000 | Rp21.600.000 | 1.200 | 20 | 250 | 100 | 20 |\n\n**Enterprise:** harga kontrak. Semua saham live bersamaan. Cocok untuk streaming trade realtime banyak saham, batas di atas Business, kuota khusus, SLA, dan dukungan prioritas. Hubungi kami lewat email [papertobillion@gmail.com](mailto:papertobillion@gmail.com) atau WhatsApp [+62 881-0122-73609](https://wa.me/62881012273609).\n\n## Paging\n\nEndpoint daftar mengembalikan maksimal `limit=1000` baris per halaman. Kalau masih ada halaman berikutnya, kirim `cursor=<meta.next_cursor>` dengan filter yang sama. Cursor tertutup dan ditandatangani, sehingga filter tidak bisa diubah di tengah jalan. Setiap halaman dihitung 1 hit (kecuali data trade sesi hari ini, lihat Kredit). Mengulang request yang sama tanpa ditagih dua kali: kirim header `Idempotency-Key` yang sama.\n\nAgar hemat:\n\n- Gunakan `fields=` untuk memilih kolom yang dibutuhkan saja.\n- Simpan `ETag`, lalu kirim kembali lewat header `If-None-Match`. Kalau data belum berubah, server membalas 304 tanpa biaya.\n- Untuk seluruh pasar, gunakan `/market/eod` atau `/market/net-flow`. Satu halaman berisi semua saham, jadi biayanya hanya 1 kredit.\n\n## Rate limit\n\n| Paket | Request/menit | Request berat paralel | Koneksi WS | Saham live bersamaan | Item batch |\n|---|---|---|---|---|---|\n| Prepaid | 150 (burst 25/detik) | 2 | 2 | 10 | 10 |\n| Dev | 300 (burst 50/detik) | 4 | 5 | 50 | 25 |\n| Pro | 600 (burst 100/detik) | 6 | 10 | 100 | 50 |\n| Business | 1.200 (burst 200/detik) | 10 | 20 | 250 | 100 |\n| Enterprise | kontrak | kontrak | kontrak | semua saham | kontrak |\n\nBatas dihitung per akun (semua key berbagi jatah). **Saham live bersamaan** = jumlah saham unik yang sedang di-subscribe lewat WebSocket di semua koneksi akun; satu saham di beberapa channel dihitung 1, dan channel seluruh pasar (`market`, `index`, `picks`) tidak dihitung. Ini bukan batas akses: semua saham tetap bisa diakses lewat REST dan bisa di-subscribe bergantian. Ada juga batas global untuk melindungi layanan. Key yang berulang kali melanggar batas (lebih dari 1.000 kali 429 dalam 10 menit) ditahan otomatis selama 15 menit.\n\nHeader `RateLimit-Limit`, `RateLimit-Remaining`, dan `RateLimit-Reset` dikirim di setiap respons. Kalau batas terlewati, server membalas `429` dengan `Retry-After`, dan tidak ada kredit yang dipotong.\n\n## Error\n\n```json\n{\"error\":{\"code\":\"insufficient_credits\",\"message\":\"Saldo Kredit tidak cukup\",\"docs_url\":\"https://developers.papertobillion.com/errors#insufficient_credits\"},\"request_id\":\"req_...\"}\n```\n\n| Kode | Status HTTP | Artinya |\n|---|---|---|\n| `invalid_params` | 400 | Parameter tidak valid |\n| `invalid_cursor` | 400 | Cursor tidak valid, kedaluwarsa, atau dipakai dengan filter berbeda |\n| `range_too_large` | 400 | Rentang tanggal melebihi batas (data historis 180 hari) |\n| `use_stream` | 400 | Data sesi berjalan hanya lewat WebSocket (heatmap) |\n| `unauthorized` | 401 | Key tidak valid atau dicabut |\n| `insufficient_credits` | 402 | Saldo Kredit tidak cukup |\n| `max_credits_exceeded` | 402 | Perkiraan biaya batch melebihi `max_credits` (tidak ada kredit terpotong) |\n| `key_held` | 403 | Key ditahan sementara karena berulang kali melewati batas |\n| `symbol_not_found` / `broker_not_found` / `index_not_found` | 404 | Kode tidak dikenal |\n| `no_data` | 404 | Belum ada data untuk saham/tanggal itu |\n| `idempotency_conflict` | 409 | `Idempotency-Key` sama dipakai untuk request berbeda |\n| `rate_limited` | 429 | Rate limit terlewati; ulangi setelah `Retry-After` |\n| `heavy_busy` | 429 | Terlalu banyak request berat bersamaan |\n| `ws_connection_limit` | 429 | Batas koneksi WebSocket paket tercapai |\n| `internal_error` | 500 | Kesalahan server; coba lagi |\n| `preparing` | 503 | Sesi selesai yang pertama kali diminta sedang disiapkan; ulangi ±1–2 menit |\n| `unavailable` | 503 | Sumber data sementara tidak tersedia; coba lagi |\n\nSemua error gratis (0 kredit). Daftar lengkap beserta error WebSocket ada di [halaman Error](https://developers.papertobillion.com/errors).\n\n## Waktu & sesi\n\n- Semua tanggal memakai WIB (`YYYY-MM-DD`). Waktu memakai format ISO-8601 `+07:00`.\n- `meta.session_status` bernilai `LIVE` (sesi berjalan, data terus bertambah), `BREAK` (istirahat siang), `CLOSED` (sesi selesai, data final), atau `PRE_OPEN` (pra-pembukaan).\n- Data historis tersedia sampai 180 hari ke belakang.\n- Selama sesi berjalan, kode broker pada trade tidak dibuka.\n\n## Timestamp & keterlambatan data\n\n**Field `time` pada trade adalah jam transaksi dari bursa**, bukan jam data kami terima. Presisinya detik (bursa tidak mengirim pecahan detik), dalam WIB. Ini berlaku untuk REST `/stocks/{symbol}/trades` dan WebSocket `trades`. Urutan transaksi dalam satu detik dijaga oleh `seq` (nomor urut trade dalam sesi, mulai 1).\n\nKeterlambatan yang kami ukur di produksi (2 Des 2026, sesi I, sekitar 1.300–1.700 trade per menit):\n\n| Tahap | p50 | p95 |\n|---|---|---|\n| Jam transaksi bursa → data diterima sistem PTB | ±0,7 detik | ±1,2 detik |\n| Diterima → siap dikirim ke klien (pemrosesan internal) | < 5 ms | < 10 ms |\n\nAngka tahap pertama sudah termasuk pembulatan hingga 1 detik karena jam transaksi bursa tidak punya pecahan detik, sehingga keterlambatan sebenarnya sedikit lebih kecil. Waktu jaringan dari server kami ke aplikasi Anda belum termasuk.\n\n- **WebSocket** `trades` mengirim setiap trade segera setelah diterima, tanpa jeda batch. Pilih ini untuk data paling cepat.\n- **REST** membaca data terbaru saat request dibuat. `/stocks/{symbol}/quote` (1 kredit) menunjukkan harga dan statistik terakhir, plus `last_trade_time` (jam transaksi terakhir dari bursa) dan `last_trade_seq` (nomor urutnya). Bandingkan `last_trade_seq` dengan request sebelumnya untuk tahu apakah ada transaksi baru. `/stocks/{symbol}/trades?sort=time_desc&limit=1` mengembalikan transaksi terakhir saja, tanpa menarik seluruh transaksi hari itu.\n\n## Batas harga (ARA/ARB) & status perdagangan\n\n`/stocks/{symbol}/quote` mengembalikan batas auto reject hari ini:\n\n| Field | Arti |\n|---|---|\n| `ara` / `arb` | Harga tertinggi/terendah yang boleh ditransaksikan hari ini (Rp) |\n| `base_price` | Harga dasar dari bursa yang dipakai menghitung batas (biasanya penutupan sebelumnya; berbeda setelah aksi korporasi) |\n| `board_type` | `regular` atau `watch_call` (Papan Pemantauan Khusus) |\n| `at_ara` / `at_arb` | `true` bila harga terakhir sudah menyentuh batas |\n| `notations` | Huruf notasi khusus BEI yang berlaku hari ini, mis. `[\"E\"]`; kosong bila tidak ada |\n\nAturan: papan Watch Call 10% naik/turun. Papan reguler menurut harga dasar: ≤ Rp200 35%, Rp200–5.000 25%, > Rp5.000 20%. Hasilnya dibulatkan ke fraksi harga yang berlaku. Batas hanya untuk saham biasa (kode 4 huruf); untuk waran/right nilainya `null`. Status suspensi belum tersedia di API.\n\n## Kedalaman order book\n\nOrder book berisi **maksimal 10 level harga terbaik per sisi** (10 bid dan 10 offer). Ini berlaku untuk REST `/stocks/{symbol}/orderbook`, `/stocks/{symbol}/heatmap`, dan WebSocket `orderbook`/`heatmap`. Antrean di luar 10 level teratas tidak tersedia. Tiap level berisi harga, total lot, dan jumlah order; rincian per order tidak tersedia.\n\n## Contoh respons asli\n\nSetiap endpoint di Referensi API menampilkan **contoh respons asli** yang kami ambil dari produksi saat sesi bursa berjalan, bukan data karangan. Array dipangkas jadi 3 elemen agar ringkas. Setiap field dijelaskan di skema respons endpoint tersebut. Contoh pesan WebSocket asli ada di halaman WebSocket dan `asyncapi.json`.\n\n## WebSocket\n\nKoneksi: `wss://api.papertobillion.com/v1/stream` dengan header `Authorization: Bearer ptbk_live_...`\n\n```json\n{\"op\":\"subscribe\",\"channel\":\"trades\",\"symbols\":[\"BBCA\"]}\n{\"type\":\"event\",\"channel\":\"trades\",\"symbol\":\"BBCA\",\"seq\":48212,\"time\":\"2026-12-02T11:55:52.000+07:00\",\"schema_version\":\"1.0\",\"data\":{\"price\":6125,\"lots\":50,\"value\":30625000,\"side\":\"buy\"}}\n{\"op\":\"resume\",\"channel\":\"trades\",\"symbol\":\"BBCA\",\"from_seq\":48212}\n```\n\nData awal: saat subscribe, `trades` mengirim trade hari ini lebih dulu (5 kredit per 1.000 trade yang belum pernah dibayar), lalu lanjut realtime. Agar tidak menerima seluruh hari, tambahkan `\"backlog\":1000` untuk hanya menerima 1.000 trade terakhir (ditagih 5 kredit per 1.000 yang dikirim). `seq` tetap nomor urut trade sejak awal hari, jadi `resume` tetap berlaku.\n\n```json\n{\"op\":\"subscribe\",\"channel\":\"trades\",\"symbols\":[\"BBCA\"],\"backlog\":1000}\n```\n"
   },
   "servers": [
     {
@@ -449,7 +449,7 @@
                             "description": "Kredit yang dipotong request ini"
                           },
                           "duration_ms": {
-                            "type": "integer",
+                            "type": "number",
                             "description": "Durasi (ms)"
                           },
                           "key_id": {
@@ -725,9 +725,20 @@
           "Akun"
         ],
         "summary": "Watchlist pribadi pemilik key",
-        "description": "Hanya watchlist milik pemilik key. Tidak ada cara membaca watchlist akun lain.\n\n**Kredit:** 0 kredit (tetap kena rate limit)",
-        "parameters": [],
-        "x-ptb-credit": "free",
+        "description": "Hanya watchlist milik pemilik key. Tidak ada cara membaca watchlist akun lain.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+        "parameters": [
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
+            "schema": {
+              "type": "string",
+              "example": "time,price,lots,side"
+            }
+          }
+        ],
+        "x-ptb-credit": "hit",
         "x-ptb-backend-status": "ada",
         "responses": {
           "200": {
@@ -828,7 +839,7 @@
           "Referensi"
         ],
         "summary": "Daftar saham",
-        "description": "**Kredit:** 0 kredit (tetap kena rate limit)",
+        "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
         "parameters": [
           {
             "name": "search",
@@ -895,9 +906,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
+            "schema": {
+              "type": "string",
+              "example": "time,price,lots,side"
+            }
           }
         ],
-        "x-ptb-credit": "free",
+        "x-ptb-credit": "hit",
         "x-ptb-backend-status": "ubah",
         "responses": {
           "200": {
@@ -1069,7 +1090,7 @@
           "Referensi"
         ],
         "summary": "Daftar broker",
-        "description": "**Kredit:** 0 kredit (tetap kena rate limit)",
+        "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
         "parameters": [
           {
             "name": "type",
@@ -1085,9 +1106,19 @@
               ],
               "default": "all"
             }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
+            "schema": {
+              "type": "string",
+              "example": "time,price,lots,side"
+            }
           }
         ],
-        "x-ptb-credit": "free",
+        "x-ptb-credit": "hit",
         "x-ptb-backend-status": "ada",
         "responses": {
           "200": {
@@ -1206,9 +1237,20 @@
           "Referensi"
         ],
         "summary": "Daftar indeks",
-        "description": "**Kredit:** 0 kredit (tetap kena rate limit)",
-        "parameters": [],
-        "x-ptb-credit": "free",
+        "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+        "parameters": [
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
+            "schema": {
+              "type": "string",
+              "example": "time,price,lots,side"
+            }
+          }
+        ],
+        "x-ptb-credit": "hit",
         "x-ptb-backend-status": "ubah",
         "responses": {
           "200": {
@@ -1313,9 +1355,20 @@
           "Referensi"
         ],
         "summary": "Daftar sektor & sub-sektor",
-        "description": "**Kredit:** 0 kredit (tetap kena rate limit)",
-        "parameters": [],
-        "x-ptb-credit": "free",
+        "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+        "parameters": [
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
+            "schema": {
+              "type": "string",
+              "example": "time,price,lots,side"
+            }
+          }
+        ],
+        "x-ptb-credit": "hit",
         "x-ptb-backend-status": "ubah",
         "responses": {
           "200": {
@@ -1430,7 +1483,7 @@
           "Referensi"
         ],
         "summary": "Kalender hari bursa",
-        "description": "**Kredit:** 0 kredit (tetap kena rate limit)",
+        "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
         "parameters": [
           {
             "name": "from",
@@ -1453,9 +1506,19 @@
               "format": "date",
               "example": "2026-11-27"
             }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "required": false,
+            "description": "Kolom yang dikembalikan, dipisah koma. Default: semua",
+            "schema": {
+              "type": "string",
+              "example": "time,price,lots,side"
+            }
           }
         ],
-        "x-ptb-credit": "free",
+        "x-ptb-credit": "hit",
         "x-ptb-backend-status": "baru",
         "responses": {
           "200": {
@@ -2202,7 +2265,7 @@
                                 "description": "close − prev (Rp)"
                               },
                               "change_pct": {
-                                "type": "integer",
+                                "type": "number",
                                 "description": "(close − prev) ÷ prev × 100, 2 desimal (%)"
                               },
                               "close": {
@@ -4320,7 +4383,7 @@
                             "type": "object",
                             "properties": {
                               "change_pct": {
-                                "type": "integer",
+                                "type": "number",
                                 "description": "Selisih IEP terhadap prev (%)"
                               },
                               "code": {
@@ -4735,7 +4798,7 @@
                             "description": "Saham baru berbentuk scripless pada event ini (lot)"
                           },
                           "pct_outstanding": {
-                            "type": "integer",
+                            "type": "number",
                             "description": "Saham scripless baru ÷ saham beredar × 100, 2 desimal (%)"
                           }
                         }
@@ -6364,7 +6427,7 @@
                                 "description": "Σ sumbangan poin IHSG saham di sektor ini (poin)"
                               },
                               "pressure": {
-                                "type": "integer",
+                                "type": "number",
                                 "description": "Sumbangan sektor ke tekanan IHSG: Σ bobot (pecahan) × delta/turnover saham yang bertransaksi; positif = tekanan beli (2 desimal)"
                               },
                               "sector": {
@@ -7760,7 +7823,7 @@
                             "description": "close − prev (Rp); 0 bila prev 0"
                           },
                           "change_pct": {
-                            "type": "integer",
+                            "type": "number",
                             "description": "Perubahan close terhadap prev (%, 2 desimal); 0 bila prev 0"
                           },
                           "close": {
@@ -9666,7 +9729,7 @@
                             "description": "buy_lots − sell_lots dalam bar (lot); positif = HAKA dominan"
                           },
                           "delta_pct": {
-                            "type": "integer",
+                            "type": "number",
                             "description": "Delta ÷ (buy_lots + sell_lots) × 100 (%), 2 desimal; 0 bila bar tanpa transaksi bersisi (mis. bar lelang)"
                           },
                           "high": {
@@ -9711,7 +9774,7 @@
                             "description": "Nilai transaksi (Rp)"
                           },
                           "vwap": {
-                            "type": "integer",
+                            "type": "number",
                             "description": "VWAP bar: nilai ÷ volume dalam bar (Rp, desimal)"
                           }
                         }
@@ -10934,7 +10997,7 @@
                                 "description": "Total nilai order ini (Rp)"
                               },
                               "vwap": {
-                                "type": "integer",
+                                "type": "number",
                                 "description": "Harga rata-rata tertimbang order ini: nilai ÷ lembar (Rp, 2 desimal)"
                               }
                             }
@@ -11104,6 +11167,27 @@
                 70
               ],
               "default": 50
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Baris per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -11730,7 +11814,7 @@
           "Order Flow"
         ],
         "summary": "Heatmap order book per kolom waktu",
-        "description": "Hanya sesi yang sudah selesai (isi `date`); semua kolom dikembalikan dalam satu respons. Heatmap sesi berjalan: WebSocket channel `heatmap`.\n\n**Kredit:** Hanya sesi yang sudah selesai: 1 kredit per hit. Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap",
+        "description": "Hanya sesi yang sudah selesai (isi `date`); maks 1.000 kolom per halaman, lanjutkan dengan `cursor`. Heatmap sesi berjalan: WebSocket channel `heatmap`.\n\n**Kredit:** Hanya sesi yang sudah selesai: 1 kredit per halaman (maks 1.000 kolom). Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap",
         "parameters": [
           {
             "name": "symbol",
@@ -11795,6 +11879,27 @@
               "minimum": 1,
               "maximum": 10,
               "default": 10
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Baris per halaman",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1000
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -13694,7 +13799,7 @@
           "Broker"
         ],
         "summary": "Daftar kode broker asing yang dipakai perhitungan PTB",
-        "description": "Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker gratis: `/reference/brokers?type=foreign`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+        "description": "Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker: `/reference/brokers?type=foreign`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
         "parameters": [
           {
             "name": "fields",

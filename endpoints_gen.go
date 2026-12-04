@@ -36,15 +36,15 @@ type AccountBalanceData struct {
 
 // AccountUsageDataItem is generated from the OpenAPI schema.
 type AccountUsageDataItem struct {
-	At         string `json:"at,omitempty"`          // Waktu request, ISO 8601 WIB
-	CacheHit   bool   `json:"cache_hit,omitempty"`   // true bila halaman sama diambil ulang dalam 60 detik (tidak ditagih)
-	Channel    string `json:"channel,omitempty"`     // Jalur request: rest (HTTP) atau ws (koneksi WebSocket /v1/stream)
-	Credits    int64  `json:"credits,omitempty"`     // Kredit yang dipotong request ini
-	DurationMs int64  `json:"duration_ms,omitempty"` // Durasi (ms)
-	KeyID      string `json:"key_id,omitempty"`      // Key yang dipakai
-	Path       string `json:"path,omitempty"`        // Endpoint/channel
-	RequestID  string `json:"request_id,omitempty"`  // ID request
-	Status     int64  `json:"status,omitempty"`      // Kode status HTTP respons
+	At         string  `json:"at,omitempty"`          // Waktu request, ISO 8601 WIB
+	CacheHit   bool    `json:"cache_hit,omitempty"`   // true bila halaman sama diambil ulang dalam 60 detik (tidak ditagih)
+	Channel    string  `json:"channel,omitempty"`     // Jalur request: rest (HTTP) atau ws (koneksi WebSocket /v1/stream)
+	Credits    int64   `json:"credits,omitempty"`     // Kredit yang dipotong request ini
+	DurationMs float64 `json:"duration_ms,omitempty"` // Durasi (ms)
+	KeyID      string  `json:"key_id,omitempty"`      // Key yang dipakai
+	Path       string  `json:"path,omitempty"`        // Endpoint/channel
+	RequestID  string  `json:"request_id,omitempty"`  // ID request
+	Status     int64   `json:"status,omitempty"`      // Kode status HTTP respons
 }
 
 // QuotaEstimateData is generated from the OpenAPI schema.
@@ -1290,6 +1290,7 @@ func (p *QuotaEstimateParams) values() url.Values {
 
 // MeWatchlistParams are the query parameters of GET /me/watchlist.
 type MeWatchlistParams struct {
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MeWatchlistParams) values() url.Values {
@@ -1297,6 +1298,7 @@ func (p *MeWatchlistParams) values() url.Values {
 	if p == nil {
 		return v
 	}
+	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -1308,6 +1310,7 @@ type ReferenceStocksParams struct {
 	Sort      string `query:"sort"`       // Urutan: code_asc (kode A–Z), change_pct_desc / change_pct_asc (perubahan %), value_desc (nilai transaksi), volume_desc (volume) (code_asc|change_pct_desc|change_pct_asc|value_desc|volume_desc)
 	Limit     *int64 `query:"limit"`      // Baris per halaman
 	Cursor    string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
+	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceStocksParams) values() url.Values {
@@ -1321,12 +1324,14 @@ func (p *ReferenceStocksParams) values() url.Values {
 	setString(v, "sort", p.Sort)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
+	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceBrokersParams are the query parameters of GET /reference/brokers.
 type ReferenceBrokersParams struct {
-	Type string `query:"type"` // Filter jenis broker: all, foreign (asing), local (lokal) (all|foreign|local)
+	Type   string `query:"type"`   // Filter jenis broker: all, foreign (asing), local (lokal) (all|foreign|local)
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceBrokersParams) values() url.Values {
@@ -1335,11 +1340,13 @@ func (p *ReferenceBrokersParams) values() url.Values {
 		return v
 	}
 	setString(v, "type", p.Type)
+	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceIndicesParams are the query parameters of GET /reference/indices.
 type ReferenceIndicesParams struct {
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceIndicesParams) values() url.Values {
@@ -1347,11 +1354,13 @@ func (p *ReferenceIndicesParams) values() url.Values {
 	if p == nil {
 		return v
 	}
+	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceSectorsParams are the query parameters of GET /reference/sectors.
 type ReferenceSectorsParams struct {
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceSectorsParams) values() url.Values {
@@ -1359,13 +1368,15 @@ func (p *ReferenceSectorsParams) values() url.Values {
 	if p == nil {
 		return v
 	}
+	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceCalendarParams are the query parameters of GET /reference/calendar.
 type ReferenceCalendarParams struct {
-	From string `query:"from"` // Awal rentang (YYYY-MM-DD, inklusif)
-	To   string `query:"to"`   // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
+	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
+	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceCalendarParams) values() url.Values {
@@ -1375,6 +1386,7 @@ func (p *ReferenceCalendarParams) values() url.Values {
 	}
 	setString(v, "from", p.From)
 	setString(v, "to", p.To)
+	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2223,6 +2235,8 @@ type StocksSymbolBookEventsParams struct {
 	Date       string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Percentile *int64 `query:"percentile"` // Persentil ukuran wall (80|90|95|99)
 	MinDrop    *int64 `query:"min_drop"`   // % penurunan minimal (30|50|70)
+	Limit      *int64 `query:"limit"`      // Baris per halaman
+	Cursor     string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
 	Fields     string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
@@ -2234,6 +2248,8 @@ func (p *StocksSymbolBookEventsParams) values() url.Values {
 	setString(v, "date", p.Date)
 	setInt(v, "percentile", p.Percentile)
 	setInt(v, "min_drop", p.MinDrop)
+	setInt(v, "limit", p.Limit)
+	setString(v, "cursor", p.Cursor)
 	setString(v, "fields", p.Fields)
 	return v
 }
@@ -2287,6 +2303,8 @@ type StocksSymbolHeatmapParams struct {
 	FromTime string `query:"from_time"` // Jam mulai dalam sesi, WIB (HH:MM[:SS])
 	ToTime   string `query:"to_time"`   // Jam akhir dalam sesi, WIB (HH:MM[:SS])
 	Depth    *int64 `query:"depth"`     // Level per sisi
+	Limit    *int64 `query:"limit"`     // Baris per halaman
+	Cursor   string `query:"cursor"`    // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
 	Fields   string `query:"fields"`    // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
@@ -2300,6 +2318,8 @@ func (p *StocksSymbolHeatmapParams) values() url.Values {
 	setString(v, "from_time", p.FromTime)
 	setString(v, "to_time", p.ToTime)
 	setInt(v, "depth", p.Depth)
+	setInt(v, "limit", p.Limit)
+	setString(v, "cursor", p.Cursor)
 	setString(v, "fields", p.Fields)
 	return v
 }
@@ -2742,7 +2762,7 @@ type MeService struct{ c *Client }
 //
 // Hanya watchlist milik pemilik key. Tidak ada cara membaca watchlist akun lain.
 //
-// **Kredit:** 0 kredit (tetap kena rate limit)
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MeService) Watchlist(ctx context.Context, params *MeWatchlistParams, opts ...RequestOption) (*Response[MeWatchlistData], error) {
 	return do[MeWatchlistData](s.c, ctx, "GET", "/me/watchlist", params.values(), nil, opts...)
 }
@@ -2752,7 +2772,7 @@ type ReferenceService struct{ c *Client }
 
 // Stocks calls GET /reference/stocks — Daftar saham
 //
-// **Kredit:** 0 kredit (tetap kena rate limit)
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *ReferenceService) Stocks(ctx context.Context, params *ReferenceStocksParams, opts ...RequestOption) (*Response[[]ReferenceStocksDataItem], error) {
 	return do[[]ReferenceStocksDataItem](s.c, ctx, "GET", "/reference/stocks", params.values(), nil, opts...)
 }
@@ -2764,28 +2784,28 @@ func (s *ReferenceService) StocksIter(ctx context.Context, params *ReferenceStoc
 
 // Brokers calls GET /reference/brokers — Daftar broker
 //
-// **Kredit:** 0 kredit (tetap kena rate limit)
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *ReferenceService) Brokers(ctx context.Context, params *ReferenceBrokersParams, opts ...RequestOption) (*Response[[]ReferenceBrokersDataItem], error) {
 	return do[[]ReferenceBrokersDataItem](s.c, ctx, "GET", "/reference/brokers", params.values(), nil, opts...)
 }
 
 // Indices calls GET /reference/indices — Daftar indeks
 //
-// **Kredit:** 0 kredit (tetap kena rate limit)
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *ReferenceService) Indices(ctx context.Context, params *ReferenceIndicesParams, opts ...RequestOption) (*Response[[]ReferenceIndicesDataItem], error) {
 	return do[[]ReferenceIndicesDataItem](s.c, ctx, "GET", "/reference/indices", params.values(), nil, opts...)
 }
 
 // Sectors calls GET /reference/sectors — Daftar sektor & sub-sektor
 //
-// **Kredit:** 0 kredit (tetap kena rate limit)
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *ReferenceService) Sectors(ctx context.Context, params *ReferenceSectorsParams, opts ...RequestOption) (*Response[[]ReferenceSectorsDataItem], error) {
 	return do[[]ReferenceSectorsDataItem](s.c, ctx, "GET", "/reference/sectors", params.values(), nil, opts...)
 }
 
 // Calendar calls GET /reference/calendar — Kalender hari bursa
 //
-// **Kredit:** 0 kredit (tetap kena rate limit)
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *ReferenceService) Calendar(ctx context.Context, params *ReferenceCalendarParams, opts ...RequestOption) (*Response[[]ReferenceCalendarDataItem], error) {
 	return do[[]ReferenceCalendarDataItem](s.c, ctx, "GET", "/reference/calendar", params.values(), nil, opts...)
 }
@@ -3152,11 +3172,16 @@ func (s *StocksService) Auction(ctx context.Context, symbol string, params *Stoc
 
 // Heatmap calls GET /stocks/{symbol}/heatmap — Heatmap order book per kolom waktu
 //
-// Hanya sesi yang sudah selesai (isi `date`); semua kolom dikembalikan dalam satu respons. Heatmap sesi berjalan: WebSocket channel `heatmap`.
+// Hanya sesi yang sudah selesai (isi `date`); maks 1.000 kolom per halaman, lanjutkan dengan `cursor`. Heatmap sesi berjalan: WebSocket channel `heatmap`.
 //
-// **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per hit. Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
+// **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per halaman (maks 1.000 kolom). Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
 func (s *StocksService) Heatmap(ctx context.Context, symbol string, params *StocksSymbolHeatmapParams, opts ...RequestOption) (*Response[[]StocksSymbolHeatmapDataItem], error) {
 	return do[[]StocksSymbolHeatmapDataItem](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/heatmap", params.values(), nil, opts...)
+}
+
+// HeatmapIter iterates every row of Heatmap across all pages (1 Kredit per page).
+func (s *StocksService) HeatmapIter(ctx context.Context, symbol string, params *StocksSymbolHeatmapParams, opts ...RequestOption) iter.Seq2[StocksSymbolHeatmapDataItem, error] {
+	return paginate[StocksSymbolHeatmapDataItem](s.c, ctx, "/stocks/"+url.PathEscape(symbol)+"/heatmap", params.values(), opts...)
 }
 
 // BrokersSummary calls GET /stocks/{symbol}/brokers/summary — Broker summary
@@ -3235,7 +3260,7 @@ type BrokersService struct{ c *Client }
 
 // Foreign calls GET /brokers/foreign — Daftar kode broker asing yang dipakai perhitungan PTB
 //
-// Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker gratis: `/reference/brokers?type=foreign`.
+// Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker: `/reference/brokers?type=foreign`.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *BrokersService) Foreign(ctx context.Context, params *BrokersForeignParams, opts ...RequestOption) (*Response[[]any], error) {
