@@ -3151,7 +3151,7 @@ func (s *StocksService) BigTrades(ctx context.Context, symbol string, params *St
 
 // BookEvents calls GET /stocks/{symbol}/book-events — Book events (wall ditarik, absorption)
 //
-// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+// **Kredit:** Sesi hari ini: aturan Order Flow, 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu (min 5). Sesi selesai: 1 kredit per halaman
 func (s *StocksService) BookEvents(ctx context.Context, symbol string, params *StocksSymbolBookEventsParams, opts ...RequestOption) (*Response[StocksSymbolBookEventsData], error) {
 	return do[StocksSymbolBookEventsData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/book-events", params.values(), nil, opts...)
 }
@@ -3174,7 +3174,7 @@ func (s *StocksService) Auction(ctx context.Context, symbol string, params *Stoc
 //
 // Hanya sesi yang sudah selesai (isi `date`); maks 1.000 kolom per halaman, lanjutkan dengan `cursor`. Heatmap sesi berjalan: WebSocket channel `heatmap`.
 //
-// **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per halaman (maks 1.000 kolom). Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
+// **Kredit:** Hanya sesi yang sudah selesai: 1 kredit per halaman (maks 1.000 kolom, lanjut dengan cursor). Sesi berjalan (date kosong atau hari ini) ditolak 400 use_stream; pakai WebSocket channel heatmap
 func (s *StocksService) Heatmap(ctx context.Context, symbol string, params *StocksSymbolHeatmapParams, opts ...RequestOption) (*Response[[]StocksSymbolHeatmapDataItem], error) {
 	return do[[]StocksSymbolHeatmapDataItem](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/heatmap", params.values(), nil, opts...)
 }
@@ -3338,14 +3338,14 @@ type PicksService struct{ c *Client }
 
 // Today calls GET /picks/today — Picks hari ini
 //
-// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+// **Kredit:** Gratis untuk member Prime aktif; akun lain 1 kredit per hit (daftar: per halaman)
 func (s *PicksService) Today(ctx context.Context, params *PicksTodayParams, opts ...RequestOption) (*Response[PicksTodayData], error) {
 	return do[PicksTodayData](s.c, ctx, "GET", "/picks/today", params.values(), nil, opts...)
 }
 
 // History calls GET /picks/history — Riwayat picks
 //
-// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+// **Kredit:** Gratis untuk member Prime aktif; akun lain 1 kredit per hit (daftar: per halaman)
 func (s *PicksService) History(ctx context.Context, params *PicksHistoryParams, opts ...RequestOption) (*Response[[]PicksHistoryDataItem], error) {
 	return do[[]PicksHistoryDataItem](s.c, ctx, "GET", "/picks/history", params.values(), nil, opts...)
 }
@@ -3357,7 +3357,7 @@ func (s *PicksService) HistoryIter(ctx context.Context, params *PicksHistoryPara
 
 // Stats calls GET /picks/stats — Statistik picks
 //
-// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+// **Kredit:** Gratis untuk member Prime aktif; akun lain 1 kredit per hit (daftar: per halaman)
 func (s *PicksService) Stats(ctx context.Context, params *PicksStatsParams, opts ...RequestOption) (*Response[PicksStatsData], error) {
 	return do[PicksStatsData](s.c, ctx, "GET", "/picks/stats", params.values(), nil, opts...)
 }

@@ -146,7 +146,7 @@
     },
     "picks": {
       "address": "picks",
-      "description": "Picks hari ini, dikirim saat berubah (symbols boleh kosong). Kredit: 1 kredit per menit (satu langganan, tanpa symbols)",
+      "description": "Picks hari ini, dikirim saat berubah (symbols boleh kosong). Kredit: Gratis untuk member Prime aktif; akun lain 1 kredit per menit (satu langganan, tanpa symbols) dan butuh saldo > 0",
       "messages": {
         "picks_subscribed": {
           "$ref": "#/components/messages/picks_subscribed"
@@ -2021,4 +2021,575 @@
                       },
                       "freq": {
                         "type": "integer",
-                        "desc
+                        "description": "Jumlah transaksi hari ini (kali); hanya window=1D"
+                      },
+                      "last": {
+                        "type": "integer",
+                        "description": "Harga terakhir; untuk jendela detik/menit = harga transaksi terakhir di jendela bila ada (Rp)"
+                      },
+                      "no_trade": {
+                        "type": "boolean",
+                        "description": "true bila tidak ada transaksi dalam jendela"
+                      },
+                      "ref_price": {
+                        "type": "integer",
+                        "description": "Harga acuan perubahan: 1D = prev; jendela detik/menit = harga terakhir sebelum jendela; 5D/20D = close N sesi lalu (Rp). Tidak ada bila tak diketahui"
+                      },
+                      "rvol": {
+                        "type": "number",
+                        "description": "Volume hari ini ÷ (rata-rata volume hingga 20 sesi sebelumnya × porsi sesi yang sudah berjalan), kali. Tidak ada bila riwayat < 10 sesi atau sesi baru < 2% berjalan"
+                      },
+                      "symbol": {
+                        "type": "string",
+                        "description": "Kode saham/indeks pesan ini"
+                      },
+                      "value": {
+                        "type": "integer",
+                        "description": "Nilai transaksi dalam jendela; 5D/20D = jumlah nilai N sesi termasuk hari ini (Rp)"
+                      },
+                      "volume": {
+                        "type": "integer",
+                        "description": "Volume dalam jendela; 5D/20D = jumlah N sesi termasuk hari ini (lembar)"
+                      },
+                      "vwap": {
+                        "type": "number",
+                        "description": "VWAP sepanjang hari: nilai ÷ volume hari ini (Rp), apa pun jendelanya"
+                      }
+                    }
+                  },
+                  "description": "Satu baris per saham papan reguler"
+                },
+                "window": {
+                  "type": "string",
+                  "description": "Jendela yang dipakai (sama dengan parameter window)"
+                }
+              },
+              "description": "Isi pesan (lihat field per channel)"
+            },
+            "schema_version": {
+              "type": "string",
+              "description": "Versi format pesan"
+            },
+            "symbol": {
+              "type": "string",
+              "description": "Kode saham/indeks pesan ini"
+            },
+            "time": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Waktu kejadian, ISO 8601 WIB dengan milidetik. Channel trades: jam transaksi dari bursa (presisi detik)"
+            },
+            "type": {
+              "type": "string",
+              "description": "Jenis pesan: subscribed, snapshot (data awal), event (data baru), resumed, error, pong"
+            }
+          }
+        },
+        "examples": [
+          {
+            "name": "asli",
+            "payload": {
+              "channel": "market",
+              "data": {
+                "as_of": "2026-12-02T13:45:32+07:00",
+                "kind": "snapshot",
+                "phase": "open",
+                "rows": [
+                  {
+                    "aggressive_value": 145305247500,
+                    "change_pct": -1.15,
+                    "delta_pct": -25.69,
+                    "delta_value": -37327917500,
+                    "freq": 7913,
+                    "last": 10725,
+                    "no_trade": false,
+                    "ref_price": 10850,
+                    "rvol": 1.84,
+                    "symbol": "AADI",
+                    "value": 148564587500,
+                    "volume": 13807000,
+                    "vwap": 10760.09
+                  },
+                  {
+                    "aggressive_value": 7897540000,
+                    "change_pct": 2.17,
+                    "delta_pct": 0.36,
+                    "delta_value": 28045000,
+                    "freq": 751,
+                    "last": 9400,
+                    "no_trade": false,
+                    "ref_price": 9200,
+                    "rvol": 0.8,
+                    "symbol": "AALI",
+                    "value": 7912300000,
+                    "volume": 844300,
+                    "vwap": 9371.43
+                  },
+                  {
+                    "aggressive_value": 0,
+                    "change_pct": 0,
+                    "delta_value": 0,
+                    "freq": 0,
+                    "last": 30,
+                    "no_trade": true,
+                    "ref_price": 30,
+                    "symbol": "ABBA",
+                    "value": 0,
+                    "volume": 0
+                  }
+                ],
+                "window": "1D"
+              },
+              "schema_version": "1.0",
+              "symbol": "bubbles",
+              "time": "2026-12-02T13:45:32.809+07:00",
+              "type": "event"
+            }
+          }
+        ]
+      },
+      "market_bubbles_event_delta": {
+        "name": "market_bubbles_event_delta",
+        "title": "market_bubbles · event.delta",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "channel": {
+              "type": "string",
+              "description": "Nama channel"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "as_of": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "Akhir jendela data, ISO 8601 WIB"
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "Jenis data pasar (channel market): net_flow atau bubbles"
+                },
+                "phase": {
+                  "type": "string",
+                  "description": "Fase sesi saat data dibuat: open, break (istirahat), pre_open, closed"
+                },
+                "rows": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "aggressive_value": {
+                        "type": "integer",
+                        "description": "HAKA + HAKI dalam jendela (Rp); syarat ketersediaan sama dengan delta_value"
+                      },
+                      "change_pct": {
+                        "type": "number",
+                        "description": "Perubahan last terhadap ref_price (%); tidak ada bila harga acuan tak diketahui"
+                      },
+                      "delta_pct": {
+                        "type": "number",
+                        "description": "delta_value ÷ aggressive_value × 100 (%); tidak ada bila aggressive_value 0 atau delta tidak tersedia"
+                      },
+                      "delta_value": {
+                        "type": "integer",
+                        "description": "HAKA − HAKI dalam jendela (Rp). Tidak ada untuk 5D/20D atau bila data trade belum mencakup ≥ 95% volume hari ini"
+                      },
+                      "freq": {
+                        "type": "integer",
+                        "description": "Jumlah transaksi hari ini (kali); hanya window=1D"
+                      },
+                      "last": {
+                        "type": "integer",
+                        "description": "Harga terakhir; untuk jendela detik/menit = harga transaksi terakhir di jendela bila ada (Rp)"
+                      },
+                      "no_trade": {
+                        "type": "boolean",
+                        "description": "true bila tidak ada transaksi dalam jendela"
+                      },
+                      "ref_price": {
+                        "type": "integer",
+                        "description": "Harga acuan perubahan: 1D = prev; jendela detik/menit = harga terakhir sebelum jendela; 5D/20D = close N sesi lalu (Rp). Tidak ada bila tak diketahui"
+                      },
+                      "rvol": {
+                        "type": "number",
+                        "description": "Volume hari ini ÷ (rata-rata volume hingga 20 sesi sebelumnya × porsi sesi yang sudah berjalan), kali. Tidak ada bila riwayat < 10 sesi atau sesi baru < 2% berjalan"
+                      },
+                      "symbol": {
+                        "type": "string",
+                        "description": "Kode saham/indeks pesan ini"
+                      },
+                      "value": {
+                        "type": "integer",
+                        "description": "Nilai transaksi dalam jendela; 5D/20D = jumlah nilai N sesi termasuk hari ini (Rp)"
+                      },
+                      "volume": {
+                        "type": "integer",
+                        "description": "Volume dalam jendela; 5D/20D = jumlah N sesi termasuk hari ini (lembar)"
+                      },
+                      "vwap": {
+                        "type": "number",
+                        "description": "VWAP sepanjang hari: nilai ÷ volume hari ini (Rp), apa pun jendelanya"
+                      }
+                    }
+                  },
+                  "description": "Satu baris per saham papan reguler"
+                },
+                "window": {
+                  "type": "string",
+                  "description": "Jendela yang dipakai (sama dengan parameter window)"
+                }
+              },
+              "description": "Isi pesan (lihat field per channel)"
+            },
+            "schema_version": {
+              "type": "string",
+              "description": "Versi format pesan"
+            },
+            "symbol": {
+              "type": "string",
+              "description": "Kode saham/indeks pesan ini"
+            },
+            "time": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Waktu kejadian, ISO 8601 WIB dengan milidetik. Channel trades: jam transaksi dari bursa (presisi detik)"
+            },
+            "type": {
+              "type": "string",
+              "description": "Jenis pesan: subscribed, snapshot (data awal), event (data baru), resumed, error, pong"
+            }
+          }
+        },
+        "examples": [
+          {
+            "name": "asli",
+            "payload": {
+              "channel": "market",
+              "data": {
+                "as_of": "2026-12-02T13:45:34+07:00",
+                "kind": "delta",
+                "phase": "open",
+                "rows": [
+                  {
+                    "aggressive_value": 323221700,
+                    "change_pct": 0.57,
+                    "delta_pct": 88.99,
+                    "delta_value": 287628100,
+                    "freq": 99,
+                    "last": 175,
+                    "no_trade": false,
+                    "ref_price": 174,
+                    "rvol": 10.39,
+                    "symbol": "AMAR",
+                    "value": 324961700,
+                    "volume": 1871000,
+                    "vwap": 173.68
+                  },
+                  {
+                    "aggressive_value": 633669000,
+                    "change_pct": 9.91,
+                    "delta_pct": -64.26,
+                    "delta_value": -407164200,
+                    "freq": 523,
+                    "last": 122,
+                    "no_trade": false,
+                    "ref_price": 111,
+                    "rvol": 10.59,
+                    "symbol": "AMMS",
+                    "value": 633669000,
+                    "volume": 5243600,
+                    "vwap": 120.85
+                  },
+                  {
+                    "aggressive_value": 66274808000,
+                    "change_pct": -1.08,
+                    "delta_pct": -17.54,
+                    "delta_value": -11626630000,
+                    "freq": 7026,
+                    "last": 2750,
+                    "no_trade": false,
+                    "ref_price": 2780,
+                    "rvol": 0.62,
+                    "symbol": "ANTM",
+                    "value": 71089490000,
+                    "volume": 25774200,
+                    "vwap": 2758.16
+                  }
+                ],
+                "window": "1D"
+              },
+              "schema_version": "1.0",
+              "symbol": "bubbles",
+              "time": "2026-12-02T13:45:34.805+07:00",
+              "type": "event"
+            }
+          }
+        ]
+      },
+      "picks_subscribed": {
+        "name": "picks_subscribed",
+        "title": "picks · subscribed",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "channel": {
+              "type": "string",
+              "description": "Nama channel"
+            },
+            "symbols": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Daftar symbol yang berhasil di-subscribe"
+            },
+            "type": {
+              "type": "string",
+              "description": "Jenis pesan: subscribed, snapshot (data awal), event (data baru), resumed, error, pong"
+            }
+          }
+        },
+        "examples": [
+          {
+            "name": "asli",
+            "payload": {
+              "channel": "picks",
+              "symbols": [
+                "TODAY"
+              ],
+              "type": "subscribed"
+            }
+          }
+        ]
+      },
+      "picks_event": {
+        "name": "picks_event",
+        "title": "picks · event",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "channel": {
+              "type": "string",
+              "description": "Nama channel"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "holiday": {
+                  "type": "string",
+                  "description": "Nama hari libur bursa; string kosong bila bukan hari libur"
+                },
+                "market_closed": {
+                  "type": "boolean",
+                  "description": "true bila bursa tutup hari ini"
+                },
+                "picks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "description": "Kode saham yang dipilih model PTB"
+                      },
+                      "date": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Tanggal sesi pick, WIB (YYYY-MM-DD)"
+                      },
+                      "description": {
+                        "type": "string",
+                        "description": "Keterangan pick dari model PTB"
+                      },
+                      "entry_price": {
+                        "type": "integer",
+                        "description": "Harga masuk acuan model (Rp/lembar); tidak ada bila belum ditetapkan"
+                      },
+                      "id": {
+                        "type": "string",
+                        "description": "ID pick"
+                      },
+                      "intraday": {
+                        "type": "object",
+                        "properties": {
+                          "close": {
+                            "type": "integer",
+                            "description": "Harga penutupan; saat sesi berjalan = harga terakhir (Rp)"
+                          },
+                          "high": {
+                            "type": "integer",
+                            "description": "Harga tertinggi (Rp)"
+                          },
+                          "low": {
+                            "type": "integer",
+                            "description": "Harga terendah (Rp)"
+                          },
+                          "open": {
+                            "type": "integer",
+                            "description": "Harga pembukaan (Rp)"
+                          },
+                          "up_pct": {
+                            "type": "number",
+                            "description": "Persentase pergerakan saham pada sesi pick yang dicatat model (%); bisa negatif"
+                          }
+                        },
+                        "description": "Ringkasan harga sesi pick {open, high, low, close, up_pct}; tidak ada bila belum ada data"
+                      },
+                      "result": {
+                        "type": "string",
+                        "description": "Hasil pick (huruf kecil): win, loss, draw, atau string kosong bila masih berjalan/belum dinilai"
+                      }
+                    }
+                  },
+                  "description": "Daftar pick model PTB hari ini (bukan saran investasi)"
+                }
+              },
+              "description": "Isi pesan (lihat field per channel)"
+            },
+            "schema_version": {
+              "type": "string",
+              "description": "Versi format pesan"
+            },
+            "symbol": {
+              "type": "string",
+              "description": "Kode saham/indeks pesan ini"
+            },
+            "time": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Waktu kejadian, ISO 8601 WIB dengan milidetik. Channel trades: jam transaksi dari bursa (presisi detik)"
+            },
+            "type": {
+              "type": "string",
+              "description": "Jenis pesan: subscribed, snapshot (data awal), event (data baru), resumed, error, pong"
+            }
+          }
+        },
+        "examples": [
+          {
+            "name": "asli",
+            "payload": {
+              "channel": "picks",
+              "data": {
+                "holiday": "",
+                "market_closed": false,
+                "picks": [
+                  {
+                    "code": "BRMS",
+                    "date": "2026-12-02",
+                    "description": "batas entry dari awal market open sampai dengan 30 menit (09:00-09:30)",
+                    "entry_price": 336,
+                    "id": "6b0f7ba41e15eb265e9727e3",
+                    "intraday": {
+                      "close": 318,
+                      "high": 338,
+                      "low": 318,
+                      "open": 336,
+                      "up_pct": -5.357142857142857
+                    },
+                    "result": ""
+                  },
+                  {
+                    "code": "BUMI",
+                    "date": "2026-12-02",
+                    "description": "batas entry dari awal market open sampai dengan 30 menit (09:00-09:30)",
+                    "entry_price": 151,
+                    "id": "6b0f7ba41e15eb265e9727e5",
+                    "intraday": {
+                      "close": 153,
+                      "high": 153,
+                      "low": 151,
+                      "open": 151,
+                      "up_pct": 1.3245033112582782
+                    },
+                    "result": "win"
+                  },
+                  {
+                    "code": "KOTA",
+                    "date": "2026-12-02",
+                    "description": "batas entry dari awal market open sampai dengan 30 menit (09:00-09:30)",
+                    "entry_price": 71,
+                    "id": "6b0f7ba41e15eb265e9727e7",
+                    "intraday": {
+                      "close": 72,
+                      "high": 72,
+                      "low": 71,
+                      "open": 71,
+                      "up_pct": 1.4084507042253522
+                    },
+                    "result": "win"
+                  }
+                ]
+              },
+              "schema_version": "1.0",
+              "symbol": "TODAY",
+              "time": "2026-12-02T13:45:33.597+07:00",
+              "type": "event"
+            }
+          }
+        ]
+      },
+      "subscribe": {
+        "name": "subscribe",
+        "payload": {
+          "type": "object",
+          "properties": {
+            "op": {
+              "enum": [
+                "subscribe",
+                "unsubscribe",
+                "resume",
+                "ping"
+              ],
+              "description": "Operasi: subscribe/unsubscribe channel, resume trade terlewat (channel trades), ping"
+            },
+            "channel": {
+              "type": "string",
+              "description": "Nama channel"
+            },
+            "symbols": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Kode saham/indeks; channel market: [\"net_flow\"] atau [\"bubbles\"]; picks boleh kosong"
+            },
+            "symbol": {
+              "type": "string",
+              "description": "Kode saham untuk resume"
+            },
+            "tf": {
+              "type": "string",
+              "description": "Timeframe bar channel orderflow (default 1m)"
+            },
+            "interval": {
+              "type": "integer",
+              "description": "Channel market: jarak kirim 1, 5 atau 15 detik (default 5)"
+            },
+            "window": {
+              "type": "string",
+              "description": "Channel market bubbles: jendela waktu"
+            },
+            "from_seq": {
+              "type": "integer",
+              "description": "Resume: seq trade terakhir yang sudah diterima; server mengirim trade sesudahnya"
+            },
+            "backlog": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Channel trades: saat subscribe hanya kirim N trade terakhir hari ini sebagai data awal (0 atau tidak diisi = semua). seq tetap nomor urut sejak awal hari; ditagih 5 kredit per 1.000 trade yang dikirim"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "httpApiKey",
+        "name": "Authorization",
+        "in": "header"
+      }
+    }
+  }
+}
