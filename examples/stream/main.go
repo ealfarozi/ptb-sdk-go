@@ -19,7 +19,7 @@ func main() {
 		log.Fatal(err)
 	}
 	defer s.Close()
-	_ = s.Subscribe(ctx, "trades", []string{"BBCA", "BBRI"}, nil)
+	_ = s.Subscribe(ctx, ptb.ChannelTrades, []string{"BBCA", "BBRI"}, nil)
 	for m, err := range s.Messages(ctx) {
 		if err != nil {
 			log.Fatal(err)

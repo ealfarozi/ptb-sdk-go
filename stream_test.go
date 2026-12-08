@@ -77,13 +77,13 @@ func startFake(t *testing.T) (*fakeStream, string) {
 
 func TestStreamReconnectResume(t *testing.T) {
 	f, url := startFake(t)
-	s, err := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL(url), StreamBackoff(10*time.Millisecond, 50*time.Millisecond))
+	s, err := NewStream(WithStreamAPIKey("ptbk_test_dummy"), WithStreamURL(url), WithStreamBackoff(10*time.Millisecond, 50*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_ = s.Subscribe(ctx, "trades", []string{"bbca"}, nil)
+	_ = s.Subscribe(ctx, Channel("trades"), []string{"bbca"}, nil)
 	var seqs []int64
 	var lastErr string
 	for m, err := range s.Messages(ctx) {
@@ -123,13 +123,13 @@ func TestStreamReconnectResume(t *testing.T) {
 
 func TestStreamResumesOnlyTrades(t *testing.T) {
 	f, url := startFake(t)
-	s, err := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL(url), StreamBackoff(10*time.Millisecond, 50*time.Millisecond))
+	s, err := NewStream(WithStreamAPIKey("ptbk_test_dummy"), WithStreamURL(url), WithStreamBackoff(10*time.Millisecond, 50*time.Millisecond))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_ = s.Subscribe(ctx, "orderflow", []string{"tlkm"}, nil)
+	_ = s.Subscribe(ctx, Channel("orderflow"), []string{"tlkm"}, nil)
 	events := 0
 	for m, err := range s.Messages(ctx) {
 		if err != nil {
@@ -170,25 +170,25 @@ func TestStreamResumesOnlyTrades(t *testing.T) {
 }
 
 func TestStreamExplicitResumeRejectsOtherChannels(t *testing.T) {
-	s, err := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL("ws://127.0.0.1:9"))
+	s, err := NewStream(WithStreamAPIKey("ptbk_test_dummy"), WithStreamURL("ws://127.0.0.1:9"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Resume(context.Background(), "orderflow", "TLKM", 5); !errors.Is(err, ErrNotResumable) {
+	if err := s.Resume(context.Background(), ChannelOrderflow, "TLKM", 5); !errors.Is(err, ErrNotResumable) {
 		t.Fatalf("err=%v", err)
 	}
 }
 
 func TestStreamPingAndUnsubscribe(t *testing.T) {
 	f, url := startFake(t)
-	s, _ := NewStream(StreamAPIKey("ptbk_test_dummy"), StreamURL(url), StreamPingInterval(30*time.Millisecond))
+	s, _ := NewStream(WithStreamAPIKey("ptbk_test_dummy"), WithStreamURL(url), WithStreamPingInterval(30*time.Millisecond))
 	ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
 	defer cancel()
 	go func() {
 		time.Sleep(100 * time.Millisecond)
-		_ = s.Subscribe(ctx, "quote", []string{"BBRI"}, nil)
+		_ = s.Subscribe(ctx, Channel("quote"), []string{"BBRI"}, nil)
 		time.Sleep(50 * time.Millisecond)
-		_ = s.Unsubscribe(ctx, "quote", []string{"BBRI"}, "")
+		_ = s.Unsubscribe(ctx, ChannelQuote, []string{"BBRI"}, nil)
 	}()
 	for range s.Messages(ctx) {
 	}
@@ -203,7 +203,7 @@ func TestStreamPingAndUnsubscribe(t *testing.T) {
 	if !ping || !unsub || f.conns != 1 {
 		t.Fatalf("ping=%v unsub=%v conns=%d", ping, unsub, f.conns)
 	}
-	if _, ok := s.LastSeq("quote", "BBRI"); ok {
+	if _, ok := s.LastSeq(ChannelQuote, "BBRI"); ok {
 		t.Fatal("lastSeq not cleared")
 	}
 }

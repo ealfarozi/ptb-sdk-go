@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"iter"
 	"math"
 	mrand "math/rand/v2"
 	"net/http"
@@ -19,63 +20,94 @@ import (
 // DefaultStreamURL is the production WebSocket URL.
 const DefaultStreamURL = "wss://api.papertobillion.com/v1/stream"
 
+// Channel is a /v1/stream channel name (see spec/asyncapi.json).
+type Channel string
+
 // Channels defined in spec/asyncapi.json.
-var Channels = []string{"trades", "orderflow", "orderbook", "heatmap", "bigtrades", "bookevents", "quote", "index", "market", "picks"}
+const (
+	ChannelTrades     Channel = "trades"
+	ChannelOrderflow  Channel = "orderflow"
+	ChannelOrderbook  Channel = "orderbook"
+	ChannelHeatmap    Channel = "heatmap"
+	ChannelBigTrades  Channel = "bigtrades"
+	ChannelBookEvents Channel = "bookevents"
+	ChannelQuote      Channel = "quote"
+	ChannelIndex      Channel = "index"
+	ChannelMarket     Channel = "market"
+	ChannelPicks      Channel = "picks"
+)
+
+var allChannels = []Channel{ChannelTrades, ChannelOrderflow, ChannelOrderbook, ChannelHeatmap, ChannelBigTrades,
+	ChannelBookEvents, ChannelQuote, ChannelIndex, ChannelMarket, ChannelPicks}
+
+// Channels returns every channel defined in spec/asyncapi.json (a fresh copy on each call).
+func Channels() []Channel { return append([]Channel(nil), allChannels...) }
 
 // resumable lists the channels the server accepts op "resume" for; it answers
 // invalid_resume for any other channel, which is simply re-subscribed after a reconnect.
-var resumable = map[string]bool{"trades": true}
+var resumable = map[Channel]bool{ChannelTrades: true}
 
 // ErrNotResumable is returned by Resume for any channel other than "trades".
 var ErrNotResumable = errors.New("ptb: resume is only supported for channel \"trades\"")
 
+// ErrMaxReconnects ends Messages when WithStreamMaxReconnects is exhausted.
+var ErrMaxReconnects = errors.New("ptb: stream: max reconnects reached")
+
+// StreamError is the "error" object of a stream message with Type "error"
+// (e.g. insufficient_credits, invalid_resume). It does not end the stream.
+type StreamError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *StreamError) Error() string { return "ptb: stream: [" + e.Code + "] " + e.Message }
+
 // StreamMessage is one message from /v1/stream. Type is "event", "error", ...
 type StreamMessage struct {
 	Type          string          `json:"type"`
-	Channel       string          `json:"channel,omitempty"`
+	Channel       Channel         `json:"channel,omitempty"`
 	Symbol        string          `json:"symbol,omitempty"`
 	Seq           *int64          `json:"seq,omitempty"`
 	Time          string          `json:"time,omitempty"`
 	SchemaVersion string          `json:"schema_version,omitempty"`
 	Data          json.RawMessage `json:"data,omitempty"`
-	Error         *struct {
-		Code    string `json:"code"`
-		Message string `json:"message"`
-	} `json:"error,omitempty"`
-	Raw json.RawMessage `json:"-"`
+	Error         *StreamError    `json:"error,omitempty"`
+	Raw           json.RawMessage `json:"-"`
 }
 
 // StreamOption configures a Stream.
 type StreamOption func(*Stream)
 
-// StreamURL overrides the stream URL (default $PTB_STREAM_URL or DefaultStreamURL).
-func StreamURL(u string) StreamOption { return func(s *Stream) { s.url = u } }
+// WithStreamURL overrides the stream URL (default $PTB_STREAM_URL or DefaultStreamURL).
+func WithStreamURL(u string) StreamOption { return func(s *Stream) { s.url = u } }
 
-// StreamAPIKey sets the key (default $PTB_API_KEY).
-func StreamAPIKey(k string) StreamOption { return func(s *Stream) { s.key = k } }
+// WithStreamAPIKey sets the key (default $PTB_API_KEY).
+func WithStreamAPIKey(k string) StreamOption { return func(s *Stream) { s.key = k } }
 
-// StreamPingInterval sets the idle ping interval (default 20s).
-func StreamPingInterval(d time.Duration) StreamOption { return func(s *Stream) { s.ping = d } }
+// WithStreamPingInterval sets the idle ping interval (default 20s).
+func WithStreamPingInterval(d time.Duration) StreamOption { return func(s *Stream) { s.ping = d } }
 
-// StreamBackoff sets reconnect backoff (default 500ms, 30s).
-func StreamBackoff(base, max time.Duration) StreamOption {
+// WithStreamBackoff sets reconnect backoff (default 500ms, 30s).
+func WithStreamBackoff(base, max time.Duration) StreamOption {
 	return func(s *Stream) { s.backoffBase, s.backoffMax = base, max }
 }
 
-// StreamMaxReconnects stops after n consecutive failed reconnects (default: never).
-func StreamMaxReconnects(n int) StreamOption { return func(s *Stream) { s.maxReconnects = n } }
+// WithStreamMaxReconnects ends Messages with ErrMaxReconnects after n consecutive failed
+// reconnects (default: never).
+func WithStreamMaxReconnects(n int) StreamOption { return func(s *Stream) { s.maxReconnects = n } }
 
 type sub struct {
-	channel, tf string
-	symbols     map[string]bool
-	extra       map[string]any
+	channel Channel
+	tf      string
+	symbols map[string]bool
+	extra   map[string]any
 }
 
 // Stream is a WebSocket client with automatic reconnect. After a reconnect every channel is
 // re-subscribed; "trades" (the only resumable channel) is first resumed from the last seq.
 //
 //	s, _ := ptb.NewStream()
-//	s.Subscribe(ctx, "trades", []string{"BBCA"}, nil)
+//	s.Subscribe(ctx, ptb.ChannelTrades, []string{"BBCA"}, nil)
 //	for msg, err := range s.Messages(ctx) { ... }
 type Stream struct {
 	url, key                string
@@ -112,12 +144,14 @@ func NewStream(opts ...StreamOption) (*Stream, error) {
 }
 
 // LastSeq returns the last seq seen for channel/symbol.
-func (s *Stream) LastSeq(channel, symbol string) (int64, bool) {
+func (s *Stream) LastSeq(channel Channel, symbol string) (int64, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	v, ok := s.lastSeq[channel+":"+strings.ToUpper(symbol)]
+	v, ok := s.lastSeq[seqKey(channel, strings.ToUpper(symbol))]
 	return v, ok
 }
+
+func seqKey(channel Channel, symbol string) string { return string(channel) + ":" + symbol }
 
 func upper(xs []string) []string {
 	out := make([]string, len(xs))
@@ -127,7 +161,7 @@ func upper(xs []string) []string {
 	return out
 }
 
-func opMsg(op, channel string, symbols []string, tf string, extra map[string]any) map[string]any {
+func opMsg(op string, channel Channel, symbols []string, tf string, extra map[string]any) map[string]any {
 	m := map[string]any{"op": op, "channel": channel}
 	if len(symbols) > 0 {
 		m["symbols"] = symbols
@@ -152,20 +186,21 @@ func (s *Stream) send(ctx context.Context, m map[string]any) error {
 	return c.Write(ctx, websocket.MessageText, b)
 }
 
-// SubscribeOptions are optional subscribe fields (tf for orderflow, extra keys like interval/kind for market).
+// SubscribeOptions are optional fields for Subscribe and Unsubscribe (tf for orderflow, extra
+// keys like interval/kind for market). Unsubscribe uses TF only, to pick the same subscription.
 type SubscribeOptions struct {
 	TF    string
 	Extra map[string]any
 }
 
 // Subscribe adds symbols on a channel (nil symbols for market-wide channels).
-func (s *Stream) Subscribe(ctx context.Context, channel string, symbols []string, o *SubscribeOptions) error {
+func (s *Stream) Subscribe(ctx context.Context, channel Channel, symbols []string, o *SubscribeOptions) error {
 	if o == nil {
 		o = &SubscribeOptions{}
 	}
 	syms := upper(symbols)
 	s.mu.Lock()
-	k := channel + "|" + o.TF
+	k := string(channel) + "|" + o.TF
 	x := s.subs[k]
 	if x == nil {
 		x = &sub{channel: channel, tf: o.TF, symbols: map[string]bool{}, extra: map[string]any{}}
@@ -181,11 +216,16 @@ func (s *Stream) Subscribe(ctx context.Context, channel string, symbols []string
 	return s.send(ctx, opMsg("subscribe", channel, syms, o.TF, o.Extra))
 }
 
-// Unsubscribe removes symbols (nil = all) from a channel.
-func (s *Stream) Unsubscribe(ctx context.Context, channel string, symbols []string, tf string) error {
+// Unsubscribe removes symbols (nil = all) from a channel. Pass the same options as Subscribe
+// (only TF is used) to target that subscription.
+func (s *Stream) Unsubscribe(ctx context.Context, channel Channel, symbols []string, o *SubscribeOptions) error {
+	if o == nil {
+		o = &SubscribeOptions{}
+	}
+	tf := o.TF
 	syms := upper(symbols)
 	s.mu.Lock()
-	k := channel + "|" + tf
+	k := string(channel) + "|" + tf
 	if x := s.subs[k]; x != nil {
 		if len(syms) == 0 {
 			x.symbols = map[string]bool{}
@@ -198,7 +238,7 @@ func (s *Stream) Unsubscribe(ctx context.Context, channel string, symbols []stri
 		}
 	}
 	for _, v := range syms {
-		delete(s.lastSeq, channel+":"+v)
+		delete(s.lastSeq, seqKey(channel, v))
 	}
 	s.mu.Unlock()
 	return s.send(ctx, opMsg("unsubscribe", channel, syms, tf, nil))
@@ -206,13 +246,13 @@ func (s *Stream) Unsubscribe(ctx context.Context, channel string, symbols []stri
 
 // Resume explicitly resumes one "trades" symbol from fromSeq (normally automatic after
 // reconnect). Other channels return ErrNotResumable.
-func (s *Stream) Resume(ctx context.Context, channel, symbol string, fromSeq int64) error {
+func (s *Stream) Resume(ctx context.Context, channel Channel, symbol string, fromSeq int64) error {
 	if !resumable[channel] {
 		return ErrNotResumable
 	}
 	symbol = strings.ToUpper(symbol)
 	s.mu.Lock()
-	s.lastSeq[channel+":"+symbol] = fromSeq
+	s.lastSeq[seqKey(channel, symbol)] = fromSeq
 	s.mu.Unlock()
 	return s.send(ctx, map[string]any{"op": "resume", "channel": channel, "symbol": symbol, "from_seq": fromSeq})
 }
@@ -261,7 +301,7 @@ func (s *Stream) connect(ctx context.Context) error {
 		}
 		sort.Strings(syms)
 		for _, v := range syms {
-			if seq, ok := s.lastSeq[x.channel+":"+v]; ok && resumable[x.channel] {
+			if seq, ok := s.lastSeq[seqKey(x.channel, v)]; ok && resumable[x.channel] {
 				msgs = append(msgs, map[string]any{"op": "resume", "channel": x.channel, "symbol": v, "from_seq": seq})
 			}
 		}
@@ -297,7 +337,8 @@ func readLoop(ctx context.Context, c *websocket.Conn, out chan<- readResult) {
 
 // Messages connects (and reconnects) and yields every message until ctx is done or Close is called.
 // Pong messages are swallowed. A non-retryable failure is yielded as an error, then the sequence ends.
-func (s *Stream) Messages(ctx context.Context) func(yield func(StreamMessage, error) bool) {
+// Server-side errors (Type "error") are yielded as messages with Error set and do not end it.
+func (s *Stream) Messages(ctx context.Context) iter.Seq2[StreamMessage, error] {
 	return func(yield func(StreamMessage, error) bool) {
 		ctx, cancel := context.WithCancel(ctx)
 		defer cancel()
@@ -305,7 +346,7 @@ func (s *Stream) Messages(ctx context.Context) func(yield func(StreamMessage, er
 		for ctx.Err() == nil {
 			if !first {
 				if s.maxReconnects >= 0 && s.failures >= s.maxReconnects {
-					yield(StreamMessage{}, errors.New("ptb: stream: max reconnects reached"))
+					yield(StreamMessage{}, ErrMaxReconnects)
 					return
 				}
 				d := math.Min(float64(s.backoffMax), float64(s.backoffBase)*math.Pow(2, float64(s.failures)))
@@ -376,7 +417,7 @@ func (s *Stream) pump(ctx context.Context, c *websocket.Conn, yield func(StreamM
 			s.mu.Lock()
 			s.failures = 0
 			if m.Type == "event" && m.Seq != nil && m.Channel != "" {
-				s.lastSeq[m.Channel+":"+m.Symbol] = *m.Seq
+				s.lastSeq[seqKey(m.Channel, m.Symbol)] = *m.Seq
 			}
 			s.mu.Unlock()
 			if m.Type == "pong" {
