@@ -37,6 +37,7 @@ type Client struct {
 	baseURL     string
 	http        *http.Client
 	maxRetries  int
+	timeout     time.Duration
 	backoffBase time.Duration
 	backoffMax  time.Duration
 	userAgent   string
@@ -53,10 +54,16 @@ func WithAPIKey(k string) Option { return func(c *Client) { c.apiKey = k } }
 // WithBaseURL overrides the base URL (default: $PTB_BASE_URL or DefaultBaseURL).
 func WithBaseURL(u string) Option { return func(c *Client) { c.baseURL = strings.TrimRight(u, "/") } }
 
-// WithHTTPClient sets the underlying *http.Client (timeouts, proxies, transports).
+// WithHTTPClient sets the underlying *http.Client (proxies, transports). The per-attempt
+// WithTimeout still applies on top of any Timeout set on h.
 func WithHTTPClient(h *http.Client) Option { return func(c *Client) { c.http = h } }
 
-// WithMaxRetries sets retries for 202/429/5xx/network errors (default 3).
+// WithTimeout sets the timeout of each attempt (request plus reading the body; default 30s,
+// 0 disables). Retries get a fresh timeout; the ctx passed to a call bounds the whole call.
+func WithTimeout(d time.Duration) Option { return func(c *Client) { c.timeout = d } }
+
+// WithMaxRetries sets retries for 202/429/5xx/network errors (default 3). HTTP 202 (accepted,
+// still processing) is retried with backoff and is never surfaced as success.
 func WithMaxRetries(n int) Option { return func(c *Client) { c.maxRetries = n } }
 
 // WithBackoff sets base and max backoff (default 500ms, 30s). Retry-After always wins.
@@ -75,8 +82,9 @@ func New(opts ...Option) (*Client, error) {
 	c := &Client{
 		apiKey:      os.Getenv("PTB_API_KEY"),
 		baseURL:     DefaultBaseURL,
-		http:        &http.Client{Timeout: 30 * time.Second},
+		http:        &http.Client{},
 		maxRetries:  3,
+		timeout:     30 * time.Second,
 		backoffBase: 500 * time.Millisecond,
 		backoffMax:  30 * time.Second,
 		userAgent:   "ptb-sdk-go/" + Version,
@@ -218,7 +226,8 @@ func headerInt(h http.Header, k string) *int64 {
 	return &n
 }
 
-// Raw performs an authenticated request and returns the unparsed response. No retries.
+// Raw performs an authenticated request and returns the unparsed response. No retries and no
+// WithTimeout (the caller owns the body); bound it with ctx.
 func (c *Client) Raw(ctx context.Context, method, path string, query url.Values) (*http.Response, error) {
 	req, err := c.newRequest(ctx, method, path, query, nil, &reqOpts{idempotencyKey: newUUID()})
 	if err != nil {
@@ -278,33 +287,49 @@ func do[T any](c *Client, ctx context.Context, method, path string, query url.Va
 		}
 	}
 	for attempt := 0; ; attempt++ {
-		req, err := c.newRequest(ctx, method, path, query, payload, o)
-		if err != nil {
+		out, retryAfter, retry, err := attemptOnce[T](c, ctx, method, path, query, payload, o, attempt < c.maxRetries)
+		if !retry {
+			return out, err
+		}
+		if err := c.sleep(ctx, c.backoff(attempt, retryAfter)); err != nil {
 			return nil, err
 		}
-		res, err := c.http.Do(req)
-		if err != nil {
-			if ctx.Err() != nil {
-				return nil, ctx.Err()
-			}
-			if attempt < c.maxRetries {
-				if err := c.sleep(ctx, c.backoff(attempt, "")); err != nil {
-					return nil, err
-				}
-				continue
-			}
-			return nil, &ConnectionError{Err: err}
-		}
-		if retryable(res.StatusCode) && attempt < c.maxRetries {
-			_, _ = io.Copy(io.Discard, res.Body)
-			res.Body.Close()
-			if err := c.sleep(ctx, c.backoff(attempt, res.Header.Get("Retry-After"))); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		return parse[T](res)
 	}
+}
+
+// attemptOnce runs one HTTP attempt under the per-attempt timeout. retry reports whether the
+// caller should back off and try again (only when canRetry).
+func attemptOnce[T any](c *Client, ctx context.Context, method, path string, query url.Values, payload []byte, o *reqOpts, canRetry bool) (out *Response[T], retryAfter string, retry bool, err error) {
+	actx := ctx
+	if c.timeout > 0 {
+		var cancel context.CancelFunc
+		actx, cancel = context.WithTimeout(ctx, c.timeout)
+		defer cancel()
+	}
+	req, err := c.newRequest(actx, method, path, query, payload, o)
+	if err != nil {
+		return nil, "", false, err
+	}
+	res, err := c.http.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, "", false, ctx.Err()
+		}
+		if canRetry {
+			return nil, "", true, nil
+		}
+		return nil, "", false, &ConnectionError{Err: err}
+	}
+	if retryable(res.StatusCode) && canRetry {
+		_, _ = io.Copy(io.Discard, res.Body)
+		res.Body.Close()
+		return nil, res.Header.Get("Retry-After"), true, nil
+	}
+	out, err = parse[T](res)
+	if err != nil && ctx.Err() != nil {
+		return nil, "", false, ctx.Err()
+	}
+	return out, "", false, err
 }
 
 func parse[T any](res *http.Response) (*Response[T], error) {
