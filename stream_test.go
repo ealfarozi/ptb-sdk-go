@@ -207,3 +207,71 @@ func TestStreamPingAndUnsubscribe(t *testing.T) {
 		t.Fatal("lastSeq not cleared")
 	}
 }
+
+func TestStreamMaxReconnectsExhausted(t *testing.T) {
+	// Nothing listens on this port: every dial fails.
+	s, _ := NewStream(WithStreamAPIKey("k"), WithStreamURL("ws://127.0.0.1:1"), WithStreamBackoff(time.Millisecond, 2*time.Millisecond), WithStreamMaxReconnects(2))
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var got error
+	for _, err := range s.Messages(ctx) {
+		got = err
+	}
+	if !errors.Is(got, ErrMaxReconnects) || ctx.Err() != nil {
+		t.Fatalf("err=%v ctx=%v", got, ctx.Err())
+	}
+}
+
+func TestStreamErrorMessageAndClose(t *testing.T) {
+	f, url := startFake(t)
+	s, _ := NewStream(WithStreamAPIKey("k"), WithStreamURL(url))
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = s.Subscribe(ctx, ChannelQuote, []string{"BBRI"}, nil)
+	var se *StreamError
+	events := 0
+	for m, err := range s.Messages(ctx) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if m.Channel != ChannelQuote && m.Type == "event" {
+			t.Fatalf("channel %q", m.Channel)
+		}
+		events++
+		if events == 1 {
+			// Resume on quote is rejected client-side; send one directly to trigger the fake's error reply.
+			_ = s.send(ctx, map[string]any{"op": "resume", "channel": "quote", "symbol": "BBRI", "from_seq": 1})
+		}
+		if m.Type == "error" {
+			se = m.Error
+			if err := s.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if se == nil || se.Code != "insufficient_credits" || se.Error() != "ptb: stream: [insufficient_credits] top up" {
+		t.Fatalf("stream error %+v", se)
+	}
+	if ctx.Err() != nil {
+		t.Fatal("Messages should end on Close, not on ctx timeout")
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.conns != 1 {
+		t.Fatalf("Close must not reconnect: conns=%d", f.conns)
+	}
+}
+
+func TestStreamUnsubscribeTF(t *testing.T) {
+	s, _ := NewStream(WithStreamAPIKey("k"), WithStreamURL("ws://127.0.0.1:1"))
+	ctx := context.Background()
+	_ = s.Subscribe(ctx, ChannelOrderflow, []string{"BBCA"}, &SubscribeOptions{TF: "1m"})
+	_ = s.Unsubscribe(ctx, ChannelOrderflow, []string{"BBCA"}, nil)
+	if len(s.subs) != 1 {
+		t.Fatal("unsubscribe without TF must not touch the tf=1m subscription")
+	}
+	_ = s.Unsubscribe(ctx, ChannelOrderflow, []string{"BBCA"}, &SubscribeOptions{TF: "1m"})
+	if len(s.subs) != 0 {
+		t.Fatal(s.subs)
+	}
+}
