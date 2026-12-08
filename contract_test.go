@@ -75,7 +75,22 @@ func TestContractAgainstMock(t *testing.T) {
 					}
 				}
 				if op.RequestBody != nil {
-					args = append(args, reflect.ValueOf(op.RequestBody.Content["application/json"].Example))
+					// Typed bodies (BatchRequest, QuotaEstimateRequest): decode the spec example into the parameter type.
+					bt := ft.In(len(args))
+					raw, err := json.Marshal(op.RequestBody.Content["application/json"].Example)
+					if err != nil {
+						t.Fatal(err)
+					}
+					bv := reflect.New(bt)
+					if err := json.Unmarshal(raw, bv.Interface()); err != nil {
+						t.Fatalf("%s: example body: %v", key, err)
+					}
+					args = append(args, bv.Elem())
+				}
+				if ft.IsVariadic() && ft.NumIn()-1 <= len(args) {
+					out := fn.Call(args)
+					checkResult(t, key, out)
+					return
 				}
 				pt := ft.In(len(args))
 				pv := reflect.New(pt.Elem())
@@ -93,19 +108,7 @@ func TestContractAgainstMock(t *testing.T) {
 					}
 				}
 				args = append(args, pv)
-				out := fn.Call(args)
-				if e := out[1].Interface(); e != nil {
-					t.Fatalf("%s: %v", key, e)
-				}
-				res := out[0].Elem()
-				if res.FieldByName("Status").Int() != 200 {
-					t.Fatalf("status %d", res.FieldByName("Status").Int())
-				}
-				b := res.FieldByName("Billing").Interface().(Billing)
-				// /quota/estimate is free and carries no billing block; the credit header is always present.
-				if b.HeaderCharged == nil || (b.CreditsCharged == nil && key != "POST /quota/estimate") {
-					t.Fatalf("billing not parsed: %+v", b)
-				}
+				checkResult(t, key, fn.Call(args))
 			})
 			n++
 		}
@@ -123,5 +126,21 @@ func TestContractRateLimited(t *testing.T) {
 	c, _ := New(WithAPIKey("ptbk_test_dummy"), WithBaseURL(mock), WithMaxRetries(1), WithBackoff(0, 0), WithHeader("Prefer", "code=429"))
 	if _, err := c.Stocks.Quote(context.Background(), "BBCA", nil); !errors.Is(err, ErrRateLimited) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func checkResult(t *testing.T, key string, out []reflect.Value) {
+	t.Helper()
+	if e := out[1].Interface(); e != nil {
+		t.Fatalf("%s: %v", key, e)
+	}
+	res := out[0].Elem()
+	if res.FieldByName("Status").Int() != 200 {
+		t.Fatalf("status %d", res.FieldByName("Status").Int())
+	}
+	b := res.FieldByName("Billing").Interface().(Billing)
+	// /quota/estimate is free and carries no billing block; the credit header is always present.
+	if b.HeaderCharged == nil || (b.CreditsCharged == nil && key != "POST /quota/estimate") {
+		t.Fatalf("billing not parsed: %+v", b)
 	}
 }
