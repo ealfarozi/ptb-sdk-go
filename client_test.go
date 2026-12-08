@@ -102,7 +102,7 @@ func TestDataPreparing202(t *testing.T) {
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
 		n++
 		if n == 1 {
-			writeErr(w, 202, CodeDataPreparingLegacy)
+			writeErr(w, 202, "")
 			return
 		}
 		writeOK(w, []map[string]any{{"broker": "YP"}}, nil)
