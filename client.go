@@ -4,6 +4,20 @@
 //	c, err := ptb.New() // reads PTB_API_KEY
 //	q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 //	fmt.Println(q.Data.Last, q.Billing.CreditsCharged)
+//
+// # Dates and times
+//
+// Dates and times are plain strings, by design and permanently (this will not change in v1):
+// dates are "YYYY-MM-DD" exchange dates in WIB (Asia/Jakarta, UTC+7) and timestamps are
+// ISO 8601 with offset (e.g. "2026-12-02T15:37:00+07:00"). Pass dates the same way in params.
+// Parse with time.Parse(time.DateOnly, s) or time.Parse(time.RFC3339, s) when needed.
+//
+// # Retries and timeouts
+//
+// HTTP 202, 429, 500, 502, 503, 504 and network errors are retried with jittered backoff
+// (Retry-After wins). HTTP 503 with code "preparing" means the data is being prepared; once
+// retries run out it matches ErrDataPreparing instead of ErrServer. Each attempt has its own
+// timeout (WithTimeout, default 30s); the ctx bounds the whole call.
 package ptb
 
 import (
@@ -25,7 +39,7 @@ import (
 )
 
 // Version of this SDK.
-const Version = "0.2.5"
+const Version = "0.3.0"
 
 // DefaultBaseURL is the production REST base URL.
 const DefaultBaseURL = "https://api.papertobillion.com/v1"
@@ -322,7 +336,7 @@ func attemptOnce[T any](c *Client, ctx context.Context, method, path string, que
 	}
 	if retryable(res.StatusCode) && canRetry {
 		_, _ = io.Copy(io.Discard, res.Body)
-		res.Body.Close()
+		_ = res.Body.Close()
 		return nil, res.Header.Get("Retry-After"), true, nil
 	}
 	out, err = parse[T](res)
@@ -333,7 +347,7 @@ func attemptOnce[T any](c *Client, ctx context.Context, method, path string, que
 }
 
 func parse[T any](res *http.Response) (*Response[T], error) {
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	raw, err := io.ReadAll(res.Body)
 	if err != nil {
 		return nil, &ConnectionError{Err: err}

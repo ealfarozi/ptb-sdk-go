@@ -56,7 +56,7 @@ func (f *fakeStream) handler(w http.ResponseWriter, r *http.Request) {
 				send(map[string]any{"type": "event", "channel": m["channel"], "symbol": sym, "seq": seq, "data": map[string]any{"price": 9850}})
 			}
 			if conn == 1 && (m["channel"] == "trades" || m["channel"] == "orderflow") {
-				c.CloseNow()
+				_ = c.CloseNow()
 				return
 			}
 		case "resume":
