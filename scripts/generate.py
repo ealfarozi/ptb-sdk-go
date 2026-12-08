@@ -459,6 +459,12 @@ def ts_emit(spec):
 # ---------------------------------------------------------------- Go
 
 
+# Go request bodies and responses the spec leaves untyped ("type": "object"); the types are
+# hand-written in batch.go from the backend handler (internal/publicapi/batch.go).
+GO_BODY_TYPES = {"postBatch": "BatchRequest", "postQuotaEstimate": "QuotaEstimateRequest"}
+GO_DATA_TYPES = {"postBatch": "BatchResult"}
+
+
 def go_emit(spec):
     ops = load_ops(spec)
     defs = OrderedDict()
@@ -499,7 +505,7 @@ def go_emit(spec):
 
     for op in ops:
         op.go_base = go_name(op.type_base)
-        op.go_data = go_type(op.data_schema, op.go_base + "Data")
+        op.go_data = GO_DATA_TYPES.get(op.op_id) or go_type(op.data_schema, op.go_base + "Data")
         op.go_row = go_type(op.row_schema, op.go_base + "DataItem") if op.row_schema else None
 
     out = [
@@ -580,7 +586,7 @@ def go_emit(spec):
                 mname = go_name(op.name)
             args = ["ctx context.Context"] + [f"{camel(p['name'])} string" for p in op.path_params]
             if op.has_body:
-                args.append("body any")
+                args.append(f"body {GO_BODY_TYPES.get(op.op_id, 'any')}")
             args.append(f"params *{op.go_base}Params")
             args.append("opts ...RequestOption")
             out.append(f"// {mname} calls {op.method} {op.path} — {op.summary}")

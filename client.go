@@ -376,19 +376,10 @@ func parse[T any](res *http.Response) (*Response[T], error) {
 	if err := json.Unmarshal(raw, out); err != nil {
 		return nil, fmt.Errorf("ptb: decode response: %w", err)
 	}
-	// POST /batch answers {status, results, billing} without a "data" envelope: expose the rest as Data.
-	var top map[string]json.RawMessage
-	if _, isMap := any(out.Data).(map[string]any); isMap && json.Unmarshal(raw, &top) == nil && top != nil {
-		if _, ok := top["data"]; !ok {
-			delete(top, "billing")
-			delete(top, "meta")
-			delete(top, "request_id")
-			if len(top) > 0 {
-				rest, _ := json.Marshal(top)
-				if err := json.Unmarshal(rest, &out.Data); err != nil {
-					return nil, fmt.Errorf("ptb: decode response: %w", err)
-				}
-			}
+	// POST /batch answers {status, results, billing} without a "data" envelope.
+	if br, ok := any(&out.Data).(*BatchResult); ok {
+		if err := json.Unmarshal(raw, br); err != nil {
+			return nil, fmt.Errorf("ptb: decode response: %w", err)
 		}
 	}
 	if out.RequestID == "" {

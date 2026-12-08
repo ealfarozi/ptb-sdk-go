@@ -185,13 +185,13 @@ func TestIdempotencyKeyStable(t *testing.T) {
 		}
 		writeOK(w, map[string]any{"status": "COMPLETE"}, nil)
 	})
-	if _, err := c.Batch(context.Background(), map[string]any{"items": []any{}}, nil); err != nil {
+	if _, err := c.Batch(context.Background(), BatchRequest{Items: []BatchItem{}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(keys) != 2 || keys[0] == "" || keys[0] != keys[1] {
 		t.Fatalf("keys %v", keys)
 	}
-	_, _ = c.Batch(context.Background(), map[string]any{"items": []any{}}, nil, IdempotencyKey("mine"))
+	_, _ = c.Batch(context.Background(), BatchRequest{Items: []BatchItem{}}, nil, IdempotencyKey("mine"))
 	if keys[len(keys)-1] != "mine" {
 		t.Fatal(keys)
 	}
@@ -283,15 +283,49 @@ func TestOperationsCount(t *testing.T) {
 }
 
 func TestBatchWithoutDataEnvelope(t *testing.T) {
+	var body string
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok","results":[{"id":"a","status":200}],"billing":{"credits_charged":1,"balance_after":9}}`))
+		_, _ = w.Write([]byte(`{"status":"PARTIAL","results":[{"id":"a","status":200,"credits_charged":1,"data":{"last":9850},"meta":{"symbol":"BBCA"}},{"id":"b","status":404,"credits_charged":0,"error":{"code":"symbol_not_found","message":"x"}}],"billing":{"credits_charged":1,"balance_after":9},"request_id":"req_b"}`))
 	})
-	res, err := c.Batch(context.Background(), map[string]any{"items": []any{map[string]any{"id": "a", "path": "/stocks/BBCA/quote"}}}, nil)
+	res, err := c.Batch(context.Background(), BatchRequest{Items: []BatchItem{{ID: "a", Path: "/stocks/BBCA/quote", Params: map[string]string{"fields": "last"}}, {ID: "b", Path: "/stocks/ZZZZ/quote"}}, MaxCredits: 5}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Data["status"] != "ok" || len(res.Data["results"].([]any)) != 1 || *res.Billing.CreditsCharged != 1 {
-		t.Fatalf("data=%v billing=%+v", res.Data, res.Billing)
+	if body != `{"items":[{"id":"a","path":"/stocks/BBCA/quote","params":{"fields":"last"}},{"id":"b","path":"/stocks/ZZZZ/quote"}],"max_credits":5}` {
+		t.Fatalf("body %s", body)
+	}
+	d := res.Data
+	if d.Status != BatchPartial || len(d.Results) != 2 || *res.Billing.CreditsCharged != 1 || res.RequestID != "req_b" {
+		t.Fatalf("data=%+v billing=%+v", d, res.Billing)
+	}
+	var q StocksSymbolQuoteData
+	if err := d.Results[0].Decode(&q); err != nil || q.Last != 9850 || d.Results[0].Meta.Symbol != "BBCA" || d.Results[0].CreditsCharged != 1 {
+		t.Fatalf("item a: %v %+v", err, q)
+	}
+	if err := d.Results[1].Decode(&q); !errors.Is(err, ErrSymbolNotFound) {
+		t.Fatalf("item b: %v", err)
+	}
+}
+
+func TestQuotaEstimate(t *testing.T) {
+	var body, path string
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body, path = string(b), r.Method+" "+r.URL.Path
+		writeOK(w, map[string]any{"free": false, "pricing_version": "2026-11-27", "total_max": 35,
+			"items": []map[string]any{{"id": "a", "path": "/stocks/BBCA/trades", "credits_max": 34}, {"id": "b", "path": "/stocks/BBCA/quote", "credits_max": 1}}}, nil)
+	})
+	res, err := c.Quota.Estimate(context.Background(), QuotaEstimateRequest{Items: []BatchItem{{ID: "a", Path: "/stocks/BBCA/trades", Params: map[string]string{"date": "2026-11-27"}}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path != "POST /quota/estimate" || body != `{"items":[{"id":"a","path":"/stocks/BBCA/trades","params":{"date":"2026-11-27"}}]}` {
+		t.Fatalf("%s %s", path, body)
+	}
+	if res.Data.TotalMax != 35 || len(res.Data.Items) != 2 || res.Data.Items[0].CreditsMax != 34 || res.Data.PricingVersion != "2026-11-27" {
+		t.Fatalf("%+v", res.Data)
 	}
 }

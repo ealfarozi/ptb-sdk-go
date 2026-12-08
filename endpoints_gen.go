@@ -2791,7 +2791,7 @@ type QuotaService struct{ c *Client }
 // Estimate calls POST /quota/estimate — Perkiraan biaya sebelum menarik data
 //
 // **Kredit:** 0 kredit (tetap kena rate limit)
-func (s *QuotaService) Estimate(ctx context.Context, body any, params *QuotaEstimateParams, opts ...RequestOption) (*Response[QuotaEstimateData], error) {
+func (s *QuotaService) Estimate(ctx context.Context, body QuotaEstimateRequest, params *QuotaEstimateParams, opts ...RequestOption) (*Response[QuotaEstimateData], error) {
 	return do[QuotaEstimateData](s.c, ctx, "POST", "/quota/estimate", params.values(), body, opts...)
 }
 
@@ -3291,8 +3291,8 @@ func (c *Client) Compare(ctx context.Context, params *CompareParams, opts ...Req
 // Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow memakai aturan 5 kredit per 1.000 trade. Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100.
 //
 // **Kredit:** Batch sendiri gratis; biaya = jumlah biaya tiap item (item gagal 0 kredit)
-func (c *Client) Batch(ctx context.Context, body any, params *BatchParams, opts ...RequestOption) (*Response[map[string]any], error) {
-	return do[map[string]any](c, ctx, "POST", "/batch", params.values(), body, opts...)
+func (c *Client) Batch(ctx context.Context, body BatchRequest, params *BatchParams, opts ...RequestOption) (*Response[BatchResult], error) {
+	return do[BatchResult](c, ctx, "POST", "/batch", params.values(), body, opts...)
 }
 
 // BrokersService groups the endpoints under /brokers.
