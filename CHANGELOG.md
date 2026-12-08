@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New: `GET /brokers/top` (broker teraktif: largest buy + sell value over the last 1, 5 or 20 exchange days; `type` all/foreign/domestic, `limit` up to 20) as `Brokers.Top`. 70 operations.
+
 ## 0.2.3 — 2026-12-04
 
 - Fix: the server signals "data is being prepared" with HTTP 503 and error code `preparing`. This now maps to `ErrDataPreparing` (still retried like any 503; no longer matches `ErrServer`); the legacy HTTP 202 `data_preparing` is still accepted.

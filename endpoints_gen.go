@@ -1039,6 +1039,24 @@ type StocksSymbolBrokersQuadrantDataBrokersItem struct {
 	NetValue    int64   `json:"net_value,omitempty"`    // Nilai beli − nilai jual broker di rentang (Rp, papan RG); positif = net beli
 }
 
+// BrokersTopData is generated from the OpenAPI schema.
+type BrokersTopData struct {
+	AsOf  string                    `json:"as_of,omitempty"` // Hari bursa terakhir dalam jendela
+	From  string                    `json:"from,omitempty"`  // Hari bursa pertama dalam jendela
+	Type  string                    `json:"type,omitempty"`  // all, foreign, atau domestic
+	Days  int64                     `json:"days,omitempty"`  // Jendela yang diminta
+	Dates []string                  `json:"dates,omitempty"` // Hari bursa yang dijumlah, urut naik
+	Items []BrokersTopDataItemsItem `json:"items,omitempty"` // {code, name, type (foreign/domestic), value (Rp, beli + jual)}
+}
+
+// BrokersTopDataItemsItem is generated from the OpenAPI schema.
+type BrokersTopDataItemsItem struct {
+	Code  string `json:"code,omitempty"`  // Kode saham BEI (4 huruf), kecuali disebut lain
+	Name  string `json:"name,omitempty"`  // Nama
+	Type  string `json:"type,omitempty"`  // all, foreign, atau domestic
+	Value int64  `json:"value,omitempty"` // Nilai transaksi (Rp)
+}
+
 // BrokersCodeActivityDataItem is generated from the OpenAPI schema.
 type BrokersCodeActivityDataItem struct {
 	BuyAvg    float64 `json:"buy_avg,omitempty"`    // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
@@ -2478,6 +2496,28 @@ func (p *BrokersForeignParams) values() url.Values {
 	return v
 }
 
+// BrokersTopParams are the query parameters of GET /brokers/top.
+type BrokersTopParams struct {
+	Type   string `query:"type"`   // Jenis broker: asing (daftar `/brokers/foreign`) atau domestik (all|foreign|domestic)
+	Days   *int64 `query:"days"`   // Jumlah hari bursa terakhir yang sudah selesai (1|5|20)
+	Limit  *int64 `query:"limit"`  // Jumlah broker
+	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+}
+
+func (p *BrokersTopParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	setString(v, "type", p.Type)
+	setInt(v, "days", p.Days)
+	setInt(v, "limit", p.Limit)
+	setString(v, "board", p.Board)
+	setString(v, "fields", p.Fields)
+	return v
+}
+
 // BrokersCodeActivityParams are the query parameters of GET /brokers/{code}/activity.
 type BrokersCodeActivityParams struct {
 	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
@@ -3267,6 +3307,15 @@ func (s *BrokersService) Foreign(ctx context.Context, params *BrokersForeignPara
 	return do[[]any](s.c, ctx, "GET", "/brokers/foreign", params.values(), nil, opts...)
 }
 
+// Top calls GET /brokers/top — Broker teraktif: nilai transaksi (beli + jual) terbesar
+//
+// Peringkat broker menurut total nilai beli + nilai jual (Rp) semua saham dalam 1, 5, atau 20 hari bursa terakhir yang datanya lengkap. `as_of` = hari bursa terakhir yang dihitung, `dates` = hari yang dijumlah. Sama dengan Broker Teraktif di web dan MCP. Nilai di luar daftar ditolak 400 tanpa potongan. Hanya papan reguler (RG), lihat `meta.board`.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *BrokersService) Top(ctx context.Context, params *BrokersTopParams, opts ...RequestOption) (*Response[BrokersTopData], error) {
+	return do[BrokersTopData](s.c, ctx, "GET", "/brokers/top", params.values(), nil, opts...)
+}
+
 // Activity calls GET /brokers/{code}/activity — Saham yang dibeli/dijual satu broker
 //
 // Rentang maks 100 hari. Hanya papan reguler (RG), lihat `meta.board`.
@@ -3450,6 +3499,7 @@ var Operations = map[string]string{
 	"GET /stocks/{symbol}/brokers/inventory":    "Stocks.BrokersInventory",
 	"GET /stocks/{symbol}/brokers/quadrant":     "Stocks.BrokersQuadrant",
 	"GET /brokers/foreign":                      "Brokers.Foreign",
+	"GET /brokers/top":                          "Brokers.Top",
 	"GET /brokers/{code}/activity":              "Brokers.Activity",
 	"GET /brokers/{code}/stalker":               "Brokers.Stalker",
 	"GET /brokers/{code}/quadrant":              "Brokers.Quadrant",
