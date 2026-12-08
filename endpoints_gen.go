@@ -577,39 +577,39 @@ type IndicesPTBHistoryDataItem struct {
 
 // StocksSymbolProfileData is generated from the OpenAPI schema.
 type StocksSymbolProfileData struct {
-	Code      string `json:"code,omitempty"`       // Kode saham BEI (4 huruf), kecuali disebut lain
-	Labels    any    `json:"labels,omitempty"`     // Label saham (mis. SYARIAH, LQ45); null bila tidak ada
-	LogoURL   string `json:"logo_url,omitempty"`   // URL gambar logo emiten (PNG) di papertobillion.com; null bila tidak ada atau bukan saham biasa
-	Name      string `json:"name,omitempty"`       // Nama
-	Sector    string `json:"sector,omitempty"`     // Sektor IDX-IC
-	SubSector string `json:"sub_sector,omitempty"` // Sub-sektor IDX-IC; string kosong bila tidak tersedia
+	Code      string   `json:"code,omitempty"`       // Kode saham BEI (4 huruf), kecuali disebut lain
+	Labels    []string `json:"labels,omitempty"`     // Label saham (mis. SYARIAH, LQ45); null bila tidak ada
+	LogoURL   string   `json:"logo_url,omitempty"`   // URL gambar logo emiten (PNG) di papertobillion.com; null bila tidak ada atau bukan saham biasa
+	Name      string   `json:"name,omitempty"`       // Nama
+	Sector    string   `json:"sector,omitempty"`     // Sektor IDX-IC
+	SubSector string   `json:"sub_sector,omitempty"` // Sub-sektor IDX-IC; string kosong bila tidak tersedia
 }
 
 // StocksSymbolQuoteData is generated from the OpenAPI schema.
 type StocksSymbolQuoteData struct {
-	Ara           int64   `json:"ara,omitempty"`             // Batas auto reject atas hari ini (Rp) dari base_price: Watch Call 10%, reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa
-	Arb           int64   `json:"arb,omitempty"`             // Batas auto reject bawah hari ini (Rp) dari base_price dengan persentase yang sama (Watch Call 10% dua arah), dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa
-	AtAra         bool    `json:"at_ara,omitempty"`          // true bila harga terakhir sudah ≥ ara (menyentuh batas atas); null untuk kode non-saham biasa
-	AtArb         bool    `json:"at_arb,omitempty"`          // true bila harga terakhir sudah ≤ arb dan di bawah base_price (menyentuh batas bawah); null untuk kode non-saham biasa
-	BasePrice     int64   `json:"base_price,omitempty"`      // Harga dasar hari ini dari data referensi bursa, fallback ke prev (Rp); null untuk kode non-saham biasa (waran/right)
-	BoardType     string  `json:"board_type,omitempty"`      // Papan untuk batas auto reject: regular atau watch_call (Papan Pemantauan Khusus); null untuk kode non-saham biasa
-	Change        int64   `json:"change,omitempty"`          // Selisih harga terhadap prev (Rp)
-	ChangePct     float64 `json:"change_pct,omitempty"`      // Perubahan harga terhadap prev (%)
-	Close         int64   `json:"close,omitempty"`           // Harga penutupan; saat sesi berjalan = harga terakhir (Rp), papan reguler
-	Code          string  `json:"code,omitempty"`            // Kode saham BEI (4 huruf), kecuali disebut lain
-	Date          string  `json:"date,omitempty"`            // Tanggal sesi data harian terakhir papan reguler, WIB (YYYY-MM-DD)
-	Freq          int64   `json:"freq,omitempty"`            // Frekuensi: jumlah transaksi (kali)
-	High          int64   `json:"high,omitempty"`            // Harga tertinggi (Rp)
-	Last          int64   `json:"last,omitempty"`            // Harga terakhir; sama dengan close (Rp)
-	LastTradeSeq  int64   `json:"last_trade_seq,omitempty"`  // Nomor urut transaksi terakhir itu dalam sesi (sama dengan seq di /stocks/{symbol}/trades dan WebSocket trades); naik bila ada transaksi baru
-	LastTradeTime string  `json:"last_trade_time,omitempty"` // Jam transaksi terakhir di pasar reguler pada tanggal date, sesuai jam transaksi dari bursa (WIB, presisi detik); null bila belum ada transaksi
-	Low           int64   `json:"low,omitempty"`             // Harga terendah (Rp)
-	Notations     [][]any `json:"notations,omitempty"`       // Huruf notasi khusus BEI yang berlaku hari ini, mis. ["E"]; array kosong bila tidak ada
-	Open          int64   `json:"open,omitempty"`            // Harga pembukaan (Rp)
-	Prev          int64   `json:"prev,omitempty"`            // Harga penutupan sesi sebelumnya (Rp)
-	Value         int64   `json:"value,omitempty"`           // Nilai transaksi (Rp)
-	VolumeLots    int64   `json:"volume_lots,omitempty"`     // Volume transaksi (lot; 1 lot = 100 lembar)
-	VWAP          float64 `json:"vwap,omitempty"`            // Nilai ÷ volume (lembar) sesi itu (Rp, 2 desimal); tidak ada bila volume 0
+	Ara           int64    `json:"ara,omitempty"`             // Batas auto reject atas hari ini (Rp) dari base_price: Watch Call 10%, reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa
+	Arb           int64    `json:"arb,omitempty"`             // Batas auto reject bawah hari ini (Rp) dari base_price dengan persentase yang sama (Watch Call 10% dua arah), dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa
+	AtAra         bool     `json:"at_ara,omitempty"`          // true bila harga terakhir sudah ≥ ara (menyentuh batas atas); null untuk kode non-saham biasa
+	AtArb         bool     `json:"at_arb,omitempty"`          // true bila harga terakhir sudah ≤ arb dan di bawah base_price (menyentuh batas bawah); null untuk kode non-saham biasa
+	BasePrice     int64    `json:"base_price,omitempty"`      // Harga dasar hari ini dari data referensi bursa, fallback ke prev (Rp); null untuk kode non-saham biasa (waran/right)
+	BoardType     string   `json:"board_type,omitempty"`      // Papan untuk batas auto reject: regular atau watch_call (Papan Pemantauan Khusus); null untuk kode non-saham biasa
+	Change        int64    `json:"change,omitempty"`          // Selisih harga terhadap prev (Rp)
+	ChangePct     float64  `json:"change_pct,omitempty"`      // Perubahan harga terhadap prev (%)
+	Close         int64    `json:"close,omitempty"`           // Harga penutupan; saat sesi berjalan = harga terakhir (Rp), papan reguler
+	Code          string   `json:"code,omitempty"`            // Kode saham BEI (4 huruf), kecuali disebut lain
+	Date          string   `json:"date,omitempty"`            // Tanggal sesi data harian terakhir papan reguler, WIB (YYYY-MM-DD)
+	Freq          int64    `json:"freq,omitempty"`            // Frekuensi: jumlah transaksi (kali)
+	High          int64    `json:"high,omitempty"`            // Harga tertinggi (Rp)
+	Last          int64    `json:"last,omitempty"`            // Harga terakhir; sama dengan close (Rp)
+	LastTradeSeq  int64    `json:"last_trade_seq,omitempty"`  // Nomor urut transaksi terakhir itu dalam sesi (sama dengan seq di /stocks/{symbol}/trades dan WebSocket trades); naik bila ada transaksi baru
+	LastTradeTime string   `json:"last_trade_time,omitempty"` // Jam transaksi terakhir di pasar reguler pada tanggal date, sesuai jam transaksi dari bursa (WIB, presisi detik); null bila belum ada transaksi
+	Low           int64    `json:"low,omitempty"`             // Harga terendah (Rp)
+	Notations     []string `json:"notations,omitempty"`       // Huruf notasi khusus BEI yang berlaku hari ini, mis. ["E"]; array kosong bila tidak ada
+	Open          int64    `json:"open,omitempty"`            // Harga pembukaan (Rp)
+	Prev          int64    `json:"prev,omitempty"`            // Harga penutupan sesi sebelumnya (Rp)
+	Value         int64    `json:"value,omitempty"`           // Nilai transaksi (Rp)
+	VolumeLots    int64    `json:"volume_lots,omitempty"`     // Volume transaksi (lot; 1 lot = 100 lembar)
+	VWAP          float64  `json:"vwap,omitempty"`            // Nilai ÷ volume (lembar) sesi itu (Rp, 2 desimal); tidak ada bila volume 0
 }
 
 // StocksSymbolOhlcvDataItem is generated from the OpenAPI schema.
@@ -662,11 +662,11 @@ type StocksSymbolForeignFlowDataItem struct {
 type StocksSymbolTechnicalData struct {
 	AsOf              string                                     `json:"as_of,omitempty"`              // Tanggal sesi harian terakhir yang dipakai menghitung indikator (YYYY-MM-DD)
 	Close             int64                                      `json:"close,omitempty"`              // Harga penutupan papan reguler pada as_of; saat sesi berjalan = harga terakhir (Rp)
-	EMA               map[string]any                             `json:"ema,omitempty"`                // EMA close harian per periode di parameter `ema`; key = periode (hari)
+	EMA               map[string]*float64                        `json:"ema,omitempty"`                // EMA close harian per periode di parameter `ema`; key = periode (hari)
 	MACD              StocksSymbolTechnicalDataMACD              `json:"macd,omitempty"`               // MACD dari close harian dengan parameter `macd`: {macd, signal, hist}
 	RSI               float64                                    `json:"rsi,omitempty"`                // RSI Wilder dari close harian dengan periode rsi_period (0–100, 2 desimal); null bila data kurang
 	Signals           []string                                   `json:"signals,omitempty"`            // Sinyal sesi terakhir: golden_cross/death_cross (SMA20 memotong SMA50), rsi_overbought (RSI ≥ 70), rsi_oversold (RSI ≤ 30), macd_cross_up/macd_cross_down (MACD 12,26,9 memotong sinyal)
-	SMA               map[string]any                             `json:"sma,omitempty"`                // SMA close harian per periode di parameter `sma`; key = periode (hari)
+	SMA               map[string]*float64                        `json:"sma,omitempty"`                // SMA close harian per periode di parameter `sma`; key = periode (hari)
 	SupportResistance StocksSymbolTechnicalDataSupportResistance `json:"support_resistance,omitempty"` // Pivot klasik dari high/low/close sesi as_of (Rp, 2 desimal, tidak dibulatkan ke fraksi harga)
 	Trend             string                                     `json:"trend,omitempty"`              // Tren dari close vs SMA20 vs SMA50 harian: uptrend (close > SMA20 > SMA50), downtrend (close < SMA20 < SMA50), selain itu sideways; selalu sideways bila data < 50 sesi
 }
@@ -716,8 +716,8 @@ type CompareData struct {
 
 // CompareDataSeriesItem is generated from the OpenAPI schema.
 type CompareDataSeriesItem struct {
-	Date   string         `json:"date,omitempty"`   // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	Values map[string]any `json:"values,omitempty"` // Return kumulatif per saham pada tanggal ini; key = kode saham
+	Date   string             `json:"date,omitempty"`   // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Values map[string]float64 `json:"values,omitempty"` // Return kumulatif per saham pada tanggal ini; key = kode saham
 }
 
 // CompareDataSymbolsItem is generated from the OpenAPI schema.
@@ -827,7 +827,7 @@ type StocksSymbolPressureDataItem struct {
 // StocksSymbolBigTradesData is generated from the OpenAPI schema.
 type StocksSymbolBigTradesData struct {
 	MinValue    int64                                 `json:"min_value,omitempty"`   // Ambang nilai (Rp) yang dipakai menyaring trades: min_value dari parameter, atau persentil terpilih
-	Percentiles map[string]any                        `json:"percentiles,omitempty"` // Persentil nilai order agresor sesi ini (Rp), dihitung dari semua order HAKA/HAKI
+	Percentiles map[string]int64                      `json:"percentiles,omitempty"` // Persentil nilai order agresor sesi ini (Rp), dihitung dari semua order HAKA/HAKI
 	Trades      []StocksSymbolBigTradesDataTradesItem `json:"trades,omitempty"`      // Big Trade: order agresor (gabungan transaksi satu nomor order) bernilai ≥ min_value, urut waktu; maksimal 100 order terbesar per sesi
 }
 
@@ -865,7 +865,7 @@ type StocksSymbolBookEventsDataEventsItem struct {
 type StocksSymbolVolumeProfileData struct {
 	Hvn       []int64                                   `json:"hvn,omitempty"`        // High volume node: harga puncak volume lokal (rata-rata bergerak 3 harga, prominensi ≥10% puncak tertinggi) (Rp); kosong bila level < 5
 	Levels    []StocksSymbolVolumeProfileDataLevelsItem `json:"levels,omitempty"`     // Volume per harga transaksi, harga tertinggi dulu
-	Lvn       []any                                     `json:"lvn,omitempty"`        // Low volume node: harga lembah volume lokal di antara puncak (aturan sama dengan hvn) (Rp); kosong bila tidak ada
+	Lvn       []int64                                   `json:"lvn,omitempty"`        // Low volume node: harga lembah volume lokal di antara puncak (aturan sama dengan hvn) (Rp); kosong bila tidak ada
 	POC       int64                                     `json:"poc,omitempty"`        // Point of control: harga dengan lot terbanyak dalam rentang (Rp)
 	TotalLots int64                                     `json:"total_lots,omitempty"` // Total lot dalam rentang
 	Trades    int64                                     `json:"trades,omitempty"`     // Jumlah transaksi dalam rentang (kali)
@@ -1018,8 +1018,8 @@ type StocksSymbolBrokersFlowDataTopSellItem struct {
 
 // StocksSymbolBrokersInventoryDataItem is generated from the OpenAPI schema.
 type StocksSymbolBrokersInventoryDataItem struct {
-	Date   string         `json:"date,omitempty"`   // Tanggal sesi bursa, WIB (YYYY-MM-DD); satu baris per hari bursa
-	Series map[string]any `json:"series,omitempty"` // Net beli kumulatif (Rp) sejak awal rentang sampai tanggal ini, per broker (mode=broker) atau per kelompok shark/retail (mode=group)
+	Date   string           `json:"date,omitempty"`   // Tanggal sesi bursa, WIB (YYYY-MM-DD); satu baris per hari bursa
+	Series map[string]int64 `json:"series,omitempty"` // Net beli kumulatif (Rp) sejak awal rentang sampai tanggal ini, per broker (mode=broker) atau per kelompok shark/retail (mode=group)
 }
 
 // StocksSymbolBrokersQuadrantData is generated from the OpenAPI schema.

@@ -463,6 +463,8 @@ def ts_emit(spec):
 # hand-written in batch.go from the backend handler (internal/publicapi/batch.go).
 GO_BODY_TYPES = {"postBatch": "BatchRequest", "postQuotaEstimate": "QuotaEstimateRequest"}
 GO_DATA_TYPES = {"postBatch": "BatchResult"}
+# Fields whose contract schema is malformed, typed from the documented example (keyed by Go type path).
+GO_FIELD_TYPES = {"StocksSymbolQuoteDataNotations": "[]string"}  # items {"type": "array"}; example ["E"]
 
 
 def go_emit(spec):
@@ -471,6 +473,10 @@ def go_emit(spec):
 
     def go_type(s, name):
         ts, nullable = schema_types(s)
+        if len(ts) == 1 and ts[0] == "array" and nullable and not s.get("items"):
+            return "[]any"  # a nil slice already represents null
+        if len(ts) == 1 and ts[0].startswith("array of "):
+            return "[]" + go_type({"type": ts[0][len("array of "):]}, name + "Item")  # e.g. "array of string"; nil = null
         if not ts or len(ts) > 1:
             return "any"
         t = ts[0]
@@ -478,9 +484,23 @@ def go_emit(spec):
             base = go_struct(s, name)
             return "*" + base if nullable else base
         if t == "object":
+            ap = s.get("additionalProperties")
+            if isinstance(ap, dict) and ap.get("type"):
+                vt = go_type(ap, name + "Value")
+                # Values documented as possibly null (e.g. EMA for a period longer than the data).
+                if re.search(r"\bnull\b", ap.get("description") or "") and vt in ("int64", "float64", "string", "bool"):
+                    vt = "*" + vt
+                return "map[string]" + vt
             return "map[string]any"
+        if name in GO_FIELD_TYPES:
+            return GO_FIELD_TYPES[name]
         if t == "array":
-            return "[]" + go_type(s.get("items") or {}, name + "Item")
+            items = s.get("items") or {}
+            it = items.get("type")
+            if isinstance(it, str) and it.startswith("array of "):
+                # Contract quirk: items spelled "array of integer" mean integer items (lvn is []int64 in the backend).
+                items = {**items, "type": it[len("array of "):]}
+            return "[]" + go_type(items, name + "Item")
         base = {"string": "string", "integer": "int64", "number": "float64", "boolean": "bool"}.get(t, "any")
         return ("*" + base) if nullable and base != "any" else base
 
