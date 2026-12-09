@@ -44,9 +44,9 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // header X-PT
 | `GET /market/net-flow` | `c.Market.NetFlow(ctx, nil)` |
 | `GET /indices/{code}` | `c.Indices.Get(ctx, "IHSG", &ptb.IndicesCodeParams{Interval: "1d"})` |
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
-| `POST /batch` | `c.Batch(ctx, body, nil)` |
+| `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
 
-Peta 69 operasi ada di `ptb.Operations`. Parameter angka opsional memakai pointer, misalnya `Limit: ptb.Int(500)`. Endpoint yang belum ada di SDK bisa dipanggil dengan `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
+Peta 70 operasi ada di `ptb.Operations`. Parameter angka opsional memakai pointer, misalnya `Limit: ptb.Int(500)`. Endpoint yang belum ada di SDK bisa dipanggil dengan `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
 
 ### Paging
 
@@ -71,7 +71,29 @@ if b.NotModified { /* 304, 0 Kredit */ }
 
 ### Retry dan idempotency
 
-Status 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan), dan error jaringan diulang otomatis (`WithMaxRetries(3)`) dengan backoff eksponensial + jitter. `Retry-After` diikuti persis. Setiap `POST` membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `ptb.IdempotencyKey("...")`.
+Status 202, 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan; setelah retry habis cocok dengan `ErrDataPreparing`, bukan `ErrServer`), dan error jaringan diulang otomatis (`WithMaxRetries(3)`) dengan backoff eksponensial + jitter (`WithBackoff`). `Retry-After` diikuti persis. Setiap percobaan punya batas waktu sendiri, `WithTimeout(30*time.Second)` secara default (0 = tanpa batas); `ctx` membatasi seluruh panggilan. Setiap `POST` membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `ptb.IdempotencyKey("...")`.
+
+### Batch dan perkiraan biaya
+
+```go
+est, _ := c.Quota.Estimate(ctx, ptb.QuotaEstimateRequest{Items: []ptb.BatchItem{
+    {ID: "q", Path: "/stocks/BBCA/quote"},
+}}, nil)
+fmt.Println(est.Data.TotalMax) // 0 Kredit
+
+res, err := c.Batch(ctx, ptb.BatchRequest{MaxCredits: 50, Items: []ptb.BatchItem{
+    {ID: "q", Path: "/stocks/BBCA/quote"},
+    {ID: "o", Path: "/stocks/BBRI/ohlcv", Params: map[string]string{"from": "2026-11-01", "to": "2026-11-26"}},
+}}, nil)
+for _, it := range res.Data.Results { // res.Data.Status: COMPLETE, PARTIAL, FAILED
+    var q ptb.StocksSymbolQuoteData
+    if it.ID == "q" && it.Decode(&q) == nil { fmt.Println(q.Last) } // item gagal: it.Err() / errors.Is
+}
+```
+
+### Tanggal
+
+Tanggal dan waktu selalu berupa string (permanen, juga di v1): tanggal `YYYY-MM-DD` hari bursa WIB, timestamp ISO 8601 dengan offset `+07:00`.
 
 ### Error
 
@@ -89,14 +111,20 @@ Sentinel yang tersedia: `ErrInvalidParams`, `ErrRangeTooLarge`, `ErrUnauthorized
 ```go
 s, _ := ptb.NewStream()
 defer s.Close()
-s.Subscribe(ctx, "trades", []string{"BBCA", "BBRI"}, nil)
-s.Subscribe(ctx, "trades", []string{"TLKM"}, &ptb.SubscribeOptions{Extra: map[string]any{"backlog": 1000}}) // data awal: hanya 1.000 trade terakhir
-s.Subscribe(ctx, "orderflow", []string{"BBCA"}, &ptb.SubscribeOptions{TF: "1m"})
-for m, err := range s.Messages(ctx) {
-    if err != nil { log.Fatal(err) }
-    if m.Type == "event" { fmt.Println(m.Symbol, *m.Seq, string(m.Data)) }
+s.Subscribe(ctx, ptb.ChannelTrades, []string{"BBCA", "BBRI"}, nil)
+s.Subscribe(ctx, ptb.ChannelTrades, []string{"TLKM"}, &ptb.SubscribeOptions{Extra: map[string]any{"backlog": 1000}}) // data awal: hanya 1.000 trade terakhir
+s.Subscribe(ctx, ptb.ChannelOrderflow, []string{"BBCA"}, &ptb.SubscribeOptions{TF: "1m"})
+for m, err := range s.Messages(ctx) { // iter.Seq2[StreamMessage, error]
+    if err != nil { log.Fatal(err) } // mis. ptb.ErrMaxReconnects
+    switch m.Type {
+    case "event": fmt.Println(m.Symbol, *m.Seq, string(m.Data))
+    case "error": fmt.Println(m.Error.Code, m.Error.Message) // *ptb.StreamError, stream tetap jalan
+    }
 }
+s.Unsubscribe(ctx, ptb.ChannelOrderflow, []string{"BBCA"}, &ptb.SubscribeOptions{TF: "1m"}) // opsi sama dengan Subscribe
 ```
+
+Opsi: `ptb.NewStream(ptb.WithStreamURL(u), ptb.WithStreamAPIKey(k), ptb.WithStreamPingInterval(d), ptb.WithStreamBackoff(min, max), ptb.WithStreamMaxReconnects(n))`. Daftar channel: konstanta `ptb.Channel*` atau `ptb.Channels()`.
 
 Kalau koneksi putus, SDK menyambung ulang dengan backoff lalu `subscribe` lagi ke semua channel. Hanya channel `trades` yang di-`resume` dari `seq` terakhir per saham (trade yang dikirim ulang ditagih 5 Kredit per 1.000); channel lain cukup di-subscribe ulang dan melanjutkan dari data live. Tarif channel tercantum di `spec/asyncapi.json`; misalnya `picks` 1 Kredit per menit (satu langganan, tanpa `symbols`) dan `bookevents` 5 Kredit per detik per saham tanpa data awal dan tanpa resume. `ping` dikirim saat koneksi diam.
 
@@ -117,14 +145,16 @@ c, err := ptb.New() // reads PTB_API_KEY
 q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 ```
 
-- **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 69 operations.
+- **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 70 operations.
 - **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) is billed 5 Kredit per 1,000 not-yet-paid trades (minimum 5 per request), shared per account + symbol + day.
 - **Credits:** `Response.Billing` exposes the `billing` block and the `X-PTB-Credits-*` headers. `Response.RateLimit` is also available.
 - **ETag:** `ptb.IfNoneMatch(etag)`. A 304 sets `NotModified` and costs 0 Kredit.
-- **Retries:** 429, 5xx (including 503 `preparing` while data is being prepared), and network errors use exponential backoff with jitter. `Retry-After` is honoured.
+- **Retries and timeouts:** 202, 429, 5xx (including 503 `preparing` while data is being prepared, which matches `ErrDataPreparing` rather than `ErrServer`), and network errors use exponential backoff with jitter. `Retry-After` is honoured. `WithTimeout` (default 30s) bounds each attempt.
+- **Batch:** `c.Batch(ctx, ptb.BatchRequest{...})` returns a typed `BatchResult`; `BatchItemResult.Decode(&v)` decodes an item, `Err()` returns its `*APIError`. `c.Quota.Estimate` takes a `QuotaEstimateRequest`.
+- **Dates:** dates and timestamps are strings, permanently (`YYYY-MM-DD` in WIB, ISO 8601 with `+07:00`).
 - **Idempotency:** automatic `Idempotency-Key` on every `POST`, stable across retries.
 - **Typed errors:** `*APIError` plus sentinels for every catalog code, matched with `errors.Is`.
-- **WebSocket:** `Stream` supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Per-channel rates are listed in `spec/asyncapi.json` (e.g. `picks` costs 1 Kredit per minute; `bookevents` 5 Kredit per second per symbol, with no initial data and no resume).
+- **WebSocket:** `Stream` (options `WithStream*`, channels `ptb.Channel*` / `ptb.Channels()`, `Messages` returns `iter.Seq2`, errors as `*StreamError`) supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Per-channel rates are listed in `spec/asyncapi.json` (e.g. `picks` costs 1 Kredit per minute; `bookevents` 5 Kredit per second per symbol, with no initial data and no resume).
 
 See [`examples/`](examples).
 

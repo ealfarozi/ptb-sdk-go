@@ -102,7 +102,7 @@ func TestDataPreparing202(t *testing.T) {
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
 		n++
 		if n == 1 {
-			writeErr(w, 202, CodeDataPreparingLegacy)
+			writeErr(w, 202, "")
 			return
 		}
 		writeOK(w, []map[string]any{{"broker": "YP"}}, nil)
@@ -185,13 +185,13 @@ func TestIdempotencyKeyStable(t *testing.T) {
 		}
 		writeOK(w, map[string]any{"status": "COMPLETE"}, nil)
 	})
-	if _, err := c.Batch(context.Background(), map[string]any{"items": []any{}}, nil); err != nil {
+	if _, err := c.Batch(context.Background(), BatchRequest{Items: []BatchItem{}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(keys) != 2 || keys[0] == "" || keys[0] != keys[1] {
 		t.Fatalf("keys %v", keys)
 	}
-	_, _ = c.Batch(context.Background(), map[string]any{"items": []any{}}, nil, IdempotencyKey("mine"))
+	_, _ = c.Batch(context.Background(), BatchRequest{Items: []BatchItem{}}, nil, IdempotencyKey("mine"))
 	if keys[len(keys)-1] != "mine" {
 		t.Fatal(keys)
 	}
@@ -283,15 +283,181 @@ func TestOperationsCount(t *testing.T) {
 }
 
 func TestBatchWithoutDataEnvelope(t *testing.T) {
+	var body string
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body = string(b)
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok","results":[{"id":"a","status":200}],"billing":{"credits_charged":1,"balance_after":9}}`))
+		_, _ = w.Write([]byte(`{"status":"PARTIAL","results":[{"id":"a","status":200,"credits_charged":1,"data":{"last":9850},"meta":{"symbol":"BBCA"}},{"id":"b","status":404,"credits_charged":0,"error":{"code":"symbol_not_found","message":"x"}}],"billing":{"credits_charged":1,"balance_after":9},"request_id":"req_b"}`))
 	})
-	res, err := c.Batch(context.Background(), map[string]any{"items": []any{map[string]any{"id": "a", "path": "/stocks/BBCA/quote"}}}, nil)
+	res, err := c.Batch(context.Background(), BatchRequest{Items: []BatchItem{{ID: "a", Path: "/stocks/BBCA/quote", Params: map[string]string{"fields": "last"}}, {ID: "b", Path: "/stocks/ZZZZ/quote"}}, MaxCredits: 5}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Data["status"] != "ok" || len(res.Data["results"].([]any)) != 1 || *res.Billing.CreditsCharged != 1 {
-		t.Fatalf("data=%v billing=%+v", res.Data, res.Billing)
+	if body != `{"items":[{"id":"a","path":"/stocks/BBCA/quote","params":{"fields":"last"}},{"id":"b","path":"/stocks/ZZZZ/quote"}],"max_credits":5}` {
+		t.Fatalf("body %s", body)
+	}
+	d := res.Data
+	if d.Status != BatchPartial || len(d.Results) != 2 || *res.Billing.CreditsCharged != 1 || res.RequestID != "req_b" {
+		t.Fatalf("data=%+v billing=%+v", d, res.Billing)
+	}
+	var q StocksSymbolQuoteData
+	if err := d.Results[0].Decode(&q); err != nil || q.Last != 9850 || d.Results[0].Meta.Symbol != "BBCA" || d.Results[0].CreditsCharged != 1 {
+		t.Fatalf("item a: %v %+v", err, q)
+	}
+	if err := d.Results[1].Decode(&q); !errors.Is(err, ErrSymbolNotFound) {
+		t.Fatalf("item b: %v", err)
+	}
+}
+
+func TestQuotaEstimate(t *testing.T) {
+	var body, path string
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		body, path = string(b), r.Method+" "+r.URL.Path
+		writeOK(w, map[string]any{"free": false, "pricing_version": "2026-11-27", "total_max": 35,
+			"items": []map[string]any{{"id": "a", "path": "/stocks/BBCA/trades", "credits_max": 34}, {"id": "b", "path": "/stocks/BBCA/quote", "credits_max": 1}}}, nil)
+	})
+	res, err := c.Quota.Estimate(context.Background(), QuotaEstimateRequest{Items: []BatchItem{{ID: "a", Path: "/stocks/BBCA/trades", Params: map[string]string{"date": "2026-11-27"}}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if path != "POST /quota/estimate" || body != `{"items":[{"id":"a","path":"/stocks/BBCA/trades","params":{"date":"2026-11-27"}}]}` {
+		t.Fatalf("%s %s", path, body)
+	}
+	if res.Data.TotalMax != 35 || len(res.Data.Items) != 2 || res.Data.Items[0].CreditsMax != 34 || res.Data.PricingVersion != "2026-11-27" {
+		t.Fatalf("%+v", res.Data)
+	}
+}
+
+func TestCompare(t *testing.T) {
+	var uri string
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		uri = r.URL.RequestURI()
+		writeOK(w, map[string]any{
+			"series":  []map[string]any{{"date": "2026-12-01", "values": map[string]any{"BBCA": 1.25, "BBRI": -0.5}}},
+			"symbols": []map[string]any{{"code": "BBCA", "last": 9850}},
+		}, nil)
+	})
+	res, err := c.Compare(context.Background(), &CompareParams{Symbols: "BBCA,BBRI"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if uri != "/compare?symbols=BBCA%2CBBRI" || res.Data.Series[0].Values["BBCA"] != 1.25 || res.Data.Symbols[0].Code != "BBCA" {
+		t.Fatalf("uri=%s data=%+v", uri, res.Data)
+	}
+}
+
+func TestDoWithBody(t *testing.T) {
+	var method, ct, body string
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		method, ct, body = r.Method, r.Header.Get("Content-Type"), string(b)
+		writeOK(w, map[string]any{"ok": true}, nil)
+	})
+	res, err := Do[map[string]bool](c, context.Background(), http.MethodPost, "/future", nil, map[string]int{"n": 1})
+	if err != nil || !res.Data["ok"] {
+		t.Fatalf("%v %+v", err, res)
+	}
+	if method != "POST" || ct != "application/json" || body != `{"n":1}` {
+		t.Fatalf("%s %s %s", method, ct, body)
+	}
+}
+
+func TestHeaderAndUserAgentOptions(t *testing.T) {
+	var ua, x string
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		ua, x = r.Header.Get("User-Agent"), r.Header.Get("X-Trace")
+		writeOK(w, map[string]any{}, nil)
+	}, WithHeader("X-Trace", "t1"), WithUserAgent("myapp/1"))
+	if _, err := c.Account.Get(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if ua != "myapp/1" || x != "t1" {
+		t.Fatalf("ua=%q x=%q", ua, x)
+	}
+	d, _ := New(WithAPIKey("k"))
+	if d.userAgent != "ptb-sdk-go/"+Version || d.timeout != 30*time.Second {
+		t.Fatalf("defaults ua=%q timeout=%v", d.userAgent, d.timeout)
+	}
+}
+
+func TestWithBackoff(t *testing.T) {
+	c, _ := New(WithAPIKey("k"), WithBackoff(100*time.Millisecond, 300*time.Millisecond))
+	for attempt, hi := range []time.Duration{100, 200, 300, 300} {
+		hi *= time.Millisecond
+		d := c.backoff(attempt, "")
+		if d < hi/2 || d > hi {
+			t.Fatalf("attempt %d: %v not in [%v, %v]", attempt, d, hi/2, hi)
+		}
+	}
+	if d := c.backoff(0, "7"); d != 7*time.Second {
+		t.Fatalf("Retry-After must win: %v", d)
+	}
+}
+
+func TestWithTimeoutPerAttempt(t *testing.T) {
+	var mu sync.Mutex
+	n := 0
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		n++
+		first := n == 1
+		mu.Unlock()
+		if first {
+			select {
+			case <-r.Context().Done():
+			case <-time.After(2 * time.Second):
+			}
+			return
+		}
+		writeOK(w, map[string]any{}, nil)
+	}, WithTimeout(50*time.Millisecond))
+	start := time.Now()
+	if _, err := c.Account.Get(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if n != 2 || time.Since(start) > time.Second {
+		t.Fatalf("n=%d took %v", n, time.Since(start))
+	}
+	c2 := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		<-r.Context().Done()
+	}, WithTimeout(20*time.Millisecond), WithMaxRetries(1))
+	var ce *ConnectionError
+	if _, err := c2.Account.Get(context.Background(), nil); !errors.As(err, &ce) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestContextCancelMidRetry(t *testing.T) {
+	n := 0
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) { n++; writeErr(w, 503, "x") })
+	ctx, cancel := context.WithCancel(context.Background())
+	c.sleep = func(ctx context.Context, d time.Duration) error { cancel(); return sleepCtx(ctx, time.Hour) }
+	_, err := c.Account.Get(ctx, nil)
+	if !errors.Is(err, context.Canceled) || n != 1 {
+		t.Fatalf("n=%d err=%v", n, err)
+	}
+}
+
+func TestServerErrorIsNotPreparing(t *testing.T) {
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) { writeErr(w, 503, "unavailable") }, WithMaxRetries(0))
+	_, err := c.Account.Get(context.Background(), nil)
+	if !errors.Is(err, ErrServer) || errors.Is(err, ErrDataPreparing) {
+		t.Fatalf("err=%v", err)
+	}
+	c = newTest(t, func(w http.ResponseWriter, r *http.Request) { writeErr(w, 202, "") }, WithMaxRetries(0))
+	_, err = c.Account.Get(context.Background(), nil)
+	var ae *APIError
+	if !errors.As(err, &ae) || ae.Status != 202 || errors.Is(err, ErrDataPreparing) {
+		t.Fatalf("202 err=%v", err)
+	}
+}
+
+func TestChannelsCopy(t *testing.T) {
+	a := Channels()
+	a[0] = "mutated"
+	if b := Channels(); b[0] != ChannelTrades || len(b) != 10 {
+		t.Fatal(b)
 	}
 }

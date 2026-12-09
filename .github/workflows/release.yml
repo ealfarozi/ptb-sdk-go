@@ -11,8 +11,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Tag matches Version
-        run: grep -q "const Version = \"${GITHUB_REF_NAME#v}\"" client.go
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Tag matches Version and CHANGELOG
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(sed -n 's/^const Version = "\(.*\)"$/\1/p' client.go)"
+          go test -run '^TestVersion$' .
       - run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
         env:
           GH_TOKEN: ${{ github.token }}

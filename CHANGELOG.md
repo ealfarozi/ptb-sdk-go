@@ -1,8 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-08
 
-- New: `GET /brokers/top` (broker teraktif: largest buy + sell value over the last 1, 5 or 20 exchange days; `type` all/foreign/domestic, `limit` up to 20) as `Brokers.Top`. 70 operations.
+Pre-1.0 breaking release: the API is being settled before the v1 import path is locked.
+
+Breaking changes:
+
+- Stream options renamed to the `With` style: `StreamURL`, `StreamAPIKey`, `StreamPingInterval`, `StreamBackoff`, `StreamMaxReconnects` → `WithStreamURL`, `WithStreamAPIKey`, `WithStreamPingInterval`, `WithStreamBackoff`, `WithStreamMaxReconnects`.
+- `Stream.Messages` returns `iter.Seq2[StreamMessage, error]`; exhausting `WithStreamMaxReconnects` yields `ErrMaxReconnects`.
+- `Stream.Unsubscribe(ctx, channel, symbols, *SubscribeOptions)` takes the same options as `Subscribe` (was a `tf string`).
+- `StreamMessage.Error` is `*StreamError` (implements `error`); `StreamMessage.Channel` is a `Channel`.
+- `var Channels []string` replaced by `type Channel string`, constants `ChannelTrades` … `ChannelPicks`, and `func Channels() []Channel` (returns a copy). `Subscribe`, `Unsubscribe`, `Resume`, `LastSeq` take a `Channel` (untyped string constants still compile).
+- Removed `CodeDataPreparingLegacy` and the HTTP 202 `data_preparing` mapping: only HTTP 503 `preparing` matches `ErrDataPreparing`. HTTP 202 is still retried with backoff.
+- `Batch` takes a `BatchRequest` and returns `Response[BatchResult]` (typed `results`, `BatchItemResult.Decode`/`Err`); `Quota.Estimate` takes a `QuotaEstimateRequest`.
+- Generated types: `map[string]any` replaced where the contract gives a value type (`Compare` series values `map[string]float64`, big-trade `percentiles` and broker-inventory `series` `map[string]int64`, technical `ema`/`sma` `map[string]*float64`); profile `labels` and quote `notations` are `[]string`; volume-profile `lvn` is `[]int64`.
+- The default `http.Client` no longer has a 30s whole-call `Timeout`; see `WithTimeout`.
+
+New:
+
+- `WithTimeout(d)`: per-attempt timeout (default 30s, 0 disables), also applied on top of `WithHTTPClient`.
+- `GET /brokers/top` (broker teraktif: largest buy + sell value over the last 1, 5 or 20 exchange days; `type` all/foreign/domestic, `limit` up to 20) as `Brokers.Top`. 70 operations.
+- Package doc: dates and timestamps stay strings permanently (`YYYY-MM-DD` in WIB, ISO 8601).
+- Tests: `TestVersion` checks CHANGELOG and (on tag builds) the git tag against `Version`; release.yml fails if the tag is not `v`+`Version`. CI builds `examples/`.
 
 ## 0.2.3 — 2026-12-04
 
