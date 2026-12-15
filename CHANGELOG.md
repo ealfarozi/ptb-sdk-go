@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.3.0 — 2026-12-08
+## Unreleased
+
+- `errors.Is(err, ErrInvalidParams)` also matches the legacy code `invalid_param`.
+- New codes and sentinels: `access_blocked` (403) → `ErrAccessBlocked`, `idempotency_in_progress` (409) → `ErrIdempotencyInProgress`.
+
+## 0.3.0 — 2026-12-09
 
 Pre-1.0 breaking release: the API is being settled before the v1 import path is locked.
 
@@ -22,6 +27,15 @@ New:
 - `GET /brokers/top` (broker teraktif: largest buy + sell value over the last 1, 5 or 20 exchange days; `type` all/foreign/domestic, `limit` up to 20) as `Brokers.Top`. 70 operations.
 - Package doc: dates and timestamps stay strings permanently (`YYYY-MM-DD` in WIB, ISO 8601).
 - Tests: `TestVersion` checks CHANGELOG and (on tag builds) the git tag against `Version`; release.yml fails if the tag is not `v`+`Version`. CI builds `examples/`.
+
+## 0.2.5 — 2026-12-08
+
+- New `GET /brokers/top` (most active brokers).
+
+## 0.2.4 — 2026-12-04
+
+- `Idempotency-Key` is sent on every request and reused across retries.
+- Regenerated from the final spec (`idempotency_key_used`, picks for Prime, book events).
 
 ## 0.2.3 — 2026-12-04
 

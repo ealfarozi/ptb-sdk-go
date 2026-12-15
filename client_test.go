@@ -149,6 +149,9 @@ func TestTypedErrors(t *testing.T) {
 		want   error
 	}{
 		{400, CodeInvalidParams, ErrInvalidParams},
+		{400, CodeInvalidParamLegacy, ErrInvalidParams},
+		{403, CodeAccessBlocked, ErrAccessBlocked},
+		{409, CodeIdempotencyInProgress, ErrIdempotencyInProgress},
 		{400, CodeRangeTooLarge, ErrRangeTooLarge},
 		{400, CodeRangeTooLarge, ErrInvalidParams},
 		{401, CodeUnauthorized, ErrUnauthorized},
