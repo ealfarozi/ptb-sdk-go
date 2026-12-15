@@ -1,0 +1,149 @@
+**Bahasa / Language:** [Indonesia](README.md) · [English](README.en.md) · [繁體中文（香港）](README.zh-hk.md) · [简体中文](README.zh-cn.md) · [한국어](README.ko.md) · [日本語](README.ja.md)
+
+# PTB SDK for Go
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/ealfarozi/ptb-sdk-go.svg)](https://pkg.go.dev/github.com/ealfarozi/ptb-sdk-go) [![Release](https://img.shields.io/github/v/tag/ealfarozi/ptb-sdk-go?label=version&sort=semver)](https://github.com/ealfarozi/ptb-sdk-go/releases) [![CI](https://github.com/ealfarozi/ptb-sdk-go/actions/workflows/ci.yml/badge.svg)](https://github.com/ealfarozi/ptb-sdk-go/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+**PTB Public API** 公式 Go SDK：インドネシア証券取引所の株式データと分析（REST + WebSocket）。
+
+ドキュメント：https://developers.papertobillion.com
+
+---
+
+### インストール
+
+```bash
+go get github.com/ealfarozi/ptb-sdk-go
+```
+
+Go 1.23+ が必要です（`range`-over-func イテレータ）。唯一の依存関係は `github.com/coder/websocket` です。最新の Go リリースを使ってください：標準ライブラリのセキュリティ修正（例：`net/http`、`crypto/x509`）は、このモジュールではなくお使いの toolchain から提供されます。
+
+### クイックスタート
+
+```bash
+export PTB_API_KEY=ptbk_live_...
+```
+
+```go
+import ptb "github.com/ealfarozi/ptb-sdk-go"
+
+c, err := ptb.New() // PTB_API_KEY を読み込む。または ptb.New(ptb.WithAPIKey(k))
+q, err := c.Stocks.Quote(ctx, "BBCA", nil)
+fmt.Println(q.Data.Last)
+fmt.Println(*q.Billing.CreditsCharged, *q.Billing.BalanceAfter) // billing ブロック
+fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // X-PTB-Credits-* ヘッダー
+```
+
+### 全エンドポイント
+
+| Path | Method |
+|---|---|
+| `GET /stocks/{symbol}/trades` | `c.Stocks.Trades(ctx, "BBCA", &ptb.StocksSymbolTradesParams{Date: "2026-11-26"})` |
+| `GET /stocks/{symbol}/brokers/summary` | `c.Stocks.BrokersSummary(ctx, "BBCA", nil)` |
+| `GET /market/net-flow` | `c.Market.NetFlow(ctx, nil)` |
+| `GET /indices/{code}` | `c.Indices.Get(ctx, "IHSG", &ptb.IndicesCodeParams{Interval: "1d"})` |
+| `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
+| `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
+
+70 個の operation のマップは `ptb.Operations` にあります。任意の数値パラメータはポインタを使います（例：`Limit: ptb.Int(500)`）。SDK にまだないエンドポイントは `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` で呼び出せます。
+
+### ページング
+
+```go
+for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesParams{Date: "2026-11-26"}) {
+    if err != nil { return err }
+    _ = t.Lots // meta.next_cursor をたどる、1 ページ 1,000 行（1 クレジット）
+}
+```
+
+1 ページあたり 1 クレジットの料金が適用されますが、本日のセッションの約定データ（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）は例外です：未払いの約定 1,000 件あたり 5 クレジット（request ごとに最低 5）が課金され、支払い済みの約定はアカウント + 銘柄 + 日単位で共有されます。
+
+### クレジット、ETag、304
+
+```go
+a, _ := c.Market.NetFlow(ctx, nil)
+b, _ := c.Market.NetFlow(ctx, nil, ptb.IfNoneMatch(a.ETag))
+if b.NotModified { /* 304、0 クレジット */ }
+```
+
+`r.RateLimit` には `Limit`、`Remaining`、`Reset` が入ります。
+
+### リトライと冪等性
+
+ステータス 202、429、5xx（データ準備中の 503 `preparing` を含む。リトライを使い切ると `ErrServer` ではなく `ErrDataPreparing` に一致）、ネットワークエラーは、指数バックオフ + jitter（`WithBackoff`）で自動的にリトライされます（`WithMaxRetries(3)`）。`Retry-After` には正確に従います。各試行には個別の制限時間があり、デフォルトは `WithTimeout(30*time.Second)`（0 = 無制限）です。`ctx` は呼び出し全体を制限します。すべての `POST` に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。独自の key は `ptb.IdempotencyKey("...")` で渡せます。
+
+### バッチとコスト見積もり
+
+```go
+est, _ := c.Quota.Estimate(ctx, ptb.QuotaEstimateRequest{Items: []ptb.BatchItem{
+    {ID: "q", Path: "/stocks/BBCA/quote"},
+}}, nil)
+fmt.Println(est.Data.TotalMax) // 0 クレジット
+
+res, err := c.Batch(ctx, ptb.BatchRequest{MaxCredits: 50, Items: []ptb.BatchItem{
+    {ID: "q", Path: "/stocks/BBCA/quote"},
+    {ID: "o", Path: "/stocks/BBRI/ohlcv", Params: map[string]string{"from": "2026-11-01", "to": "2026-11-26"}},
+}}, nil)
+for _, it := range res.Data.Results { // res.Data.Status: COMPLETE, PARTIAL, FAILED
+    var q ptb.StocksSymbolQuoteData
+    if it.ID == "q" && it.Decode(&q) == nil { fmt.Println(q.Last) } // 失敗した item：it.Err() / errors.Is
+}
+```
+
+### 日付
+
+日付と時刻は常に文字列です（恒久的で、v1 でも同じ）：日付は WIB の営業日 `YYYY-MM-DD`、タイムスタンプは `+07:00` オフセット付きの ISO 8601 です。
+
+### エラー
+
+```go
+_, err := c.Stocks.Quote(ctx, "XXXX", nil)
+if errors.Is(err, ptb.ErrSymbolNotFound) { ... }
+var ae *ptb.APIError
+if errors.As(err, &ae) { fmt.Println(ae.Status, ae.Code, ae.RequestID, ae.DocsURL, ae.RetryAfter) }
+```
+
+利用可能な sentinel：`ErrInvalidParams`、`ErrRangeTooLarge`、`ErrUnauthorized`、`ErrInsufficientCredits`、`ErrNotFound`、`ErrSymbolNotFound`、`ErrRateLimited`、`ErrDataPreparing`、`ErrServer`。ネットワークエラーは `*ptb.ConnectionError` です。
+
+### WebSocket
+
+```go
+s, _ := ptb.NewStream()
+defer s.Close()
+s.Subscribe(ctx, ptb.ChannelTrades, []string{"BBCA", "BBRI"}, nil)
+s.Subscribe(ctx, ptb.ChannelTrades, []string{"TLKM"}, &ptb.SubscribeOptions{Extra: map[string]any{"backlog": 1000}}) // 初期データ：直近 1,000 件の約定のみ
+s.Subscribe(ctx, ptb.ChannelOrderflow, []string{"BBCA"}, &ptb.SubscribeOptions{TF: "1m"})
+for m, err := range s.Messages(ctx) { // iter.Seq2[StreamMessage, error]
+    if err != nil { log.Fatal(err) } // 例：ptb.ErrMaxReconnects
+    switch m.Type {
+    case "event": fmt.Println(m.Symbol, *m.Seq, string(m.Data))
+    case "error": fmt.Println(m.Error.Code, m.Error.Message) // *ptb.StreamError、stream は動作を続ける
+    }
+}
+s.Unsubscribe(ctx, ptb.ChannelOrderflow, []string{"BBCA"}, &ptb.SubscribeOptions{TF: "1m"}) // Subscribe と同じオプション
+```
+
+オプション：`ptb.NewStream(ptb.WithStreamURL(u), ptb.WithStreamAPIKey(k), ptb.WithStreamPingInterval(d), ptb.WithStreamBackoff(min, max), ptb.WithStreamMaxReconnects(n))`。Channel 一覧：定数 `ptb.Channel*` または `ptb.Channels()`。
+
+接続が切れると、SDK はバックオフしながら再接続し、すべての channel に再度 `subscribe` します。銘柄ごとの最後の `seq` から `resume` されるのは `trades` channel のみです（再送された約定は 1,000 件あたり 5 クレジット）。他の channel は単に再購読され、リアルタイムデータから続きます。channel ごとの料金は `spec/asyncapi.json` に記載されています。例えば `picks` は 1 分あたり 1 クレジット（購読は 1 つ、`symbols` なし）、`bookevents` は銘柄ごとに 1 秒あたり 5 クレジットで、初期データも resume もありません。接続がアイドル状態のときは `ping` を送ります。
+
+完全な例は [`examples/`](examples) にあります。
+
+---
+
+## 開発
+
+```bash
+npx @stoplight/prism-cli@5.14.2 mock -p 4010 spec/openapi.json &   # mock server from the contract
+PTB_MOCK_URL=http://127.0.0.1:4010 go test -race ./...
+go vet ./...
+python3 scripts/generate.py --lang go --out endpoints_gen.go && gofmt -w endpoints_gen.go   # after spec/ changes
+```
+
+`endpoints_gen.go` は `spec/openapi.json` から生成されます。最新でない場合、CI は失敗します。
+
+この SDK は薄いクライアントにすぎず、PTB の分析ロジックは含みません。市場データは情報であり、投資助言ではありません。
+
+## ライセンス
+
+MIT
