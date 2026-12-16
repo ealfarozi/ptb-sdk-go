@@ -1323,6 +1323,15 @@
               "type": "string",
               "example": "6a1f00c0ffee0000000000cc"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Kunci unik dari klien; retry dengan kunci sama tidak ditagih dobel",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "x-ptb-credit": "hit",
@@ -1476,6 +1485,19 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "action": "pause"
+              }
+            }
           }
         }
       },
@@ -2832,6 +2854,15 @@
               "type": "string",
               "example": "profile"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Kunci unik dari klien; retry dengan kunci sama tidak ditagih dobel",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "x-ptb-credit": "hit",
@@ -2995,6 +3026,20 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "style": "swing",
+                "riskPct": 1
+              }
+            }
           }
         }
       },

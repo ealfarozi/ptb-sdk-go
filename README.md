@@ -89,7 +89,7 @@ if b.NotModified { /* 304, 0 Kredit */ }
 
 ### Retry dan idempotency
 
-Status 202, 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan; setelah retry habis cocok dengan `ErrDataPreparing`, bukan `ErrServer`), dan error jaringan diulang otomatis (`WithMaxRetries(3)`) dengan backoff eksponensial + jitter (`WithBackoff`). `Retry-After` diikuti persis. Setiap percobaan punya batas waktu sendiri, `WithTimeout(30*time.Second)` secara default (0 = tanpa batas); `ctx` membatasi seluruh panggilan. Setiap `POST` membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `ptb.IdempotencyKey("...")`.
+Status 202, 429, 5xx (termasuk 503 `preparing` saat data sedang disiapkan; setelah retry habis cocok dengan `ErrDataPreparing`, bukan `ErrServer`), dan error jaringan diulang otomatis (`WithMaxRetries(3)`) dengan backoff eksponensial + jitter (`WithBackoff`). `Retry-After` diikuti persis. Setiap percobaan punya batas waktu sendiri, `WithTimeout(30*time.Second)` secara default (0 = tanpa batas); `ctx` membatasi seluruh panggilan. Setiap request (GET, POST, PUT, PATCH, DELETE) membawa `Idempotency-Key` otomatis yang sama di setiap retry. Kunci sendiri bisa diberikan lewat `ptb.IdempotencyKey("...")`.
 
 ### Batch dan perkiraan biaya
 
@@ -170,7 +170,7 @@ q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 - **Retries and timeouts:** 202, 429, 5xx (including 503 `preparing` while data is being prepared, which matches `ErrDataPreparing` rather than `ErrServer`), and network errors use exponential backoff with jitter. `Retry-After` is honoured. `WithTimeout` (default 30s) bounds each attempt.
 - **Batch:** `c.Batch(ctx, ptb.BatchRequest{...})` returns a typed `BatchResult`; `BatchItemResult.Decode(&v)` decodes an item, `Err()` returns its `*APIError`. `c.Quota.Estimate` takes a `QuotaEstimateRequest`.
 - **Dates:** dates and timestamps are strings, permanently (`YYYY-MM-DD` in WIB, ISO 8601 with `+07:00`).
-- **Idempotency:** automatic `Idempotency-Key` on every `POST`, stable across retries.
+- **Idempotency:** automatic `Idempotency-Key` on every request (GET, POST, PUT, PATCH, DELETE), stable across retries.
 - **Typed errors:** `*APIError` plus sentinels for every catalog code, matched with `errors.Is`.
 - **WebSocket:** `Stream` (options `WithStream*`, channels `ptb.Channel*` / `ptb.Channels()`, `Messages` returns `iter.Seq2`, errors as `*StreamError`) supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Per-channel rates are listed in `spec/asyncapi.json` (e.g. `picks` costs 1 Kredit per minute; `bookevents` 5 Kredit per second per symbol, with no initial data and no resume).
 

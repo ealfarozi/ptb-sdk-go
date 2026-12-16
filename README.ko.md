@@ -86,7 +86,7 @@ if b.NotModified { /* 304, 0 크레딧 */ }
 
 ### 재시도와 멱등성
 
-상태 202, 429, 5xx(데이터 준비 중의 503 `preparing` 포함; 재시도가 소진되면 `ErrServer`가 아니라 `ErrDataPreparing`과 일치), 네트워크 오류는 지수 백오프 + jitter(`WithBackoff`)로 자동 재시도됩니다(`WithMaxRetries(3)`). `Retry-After`는 정확히 따릅니다. 각 시도에는 자체 시간 제한이 있으며 기본값은 `WithTimeout(30*time.Second)`입니다(0 = 제한 없음). `ctx`는 호출 전체를 제한합니다. 모든 `POST`에는 재시도마다 동일한 `Idempotency-Key`가 자동으로 붙습니다. `ptb.IdempotencyKey("...")`로 직접 key를 줄 수 있습니다.
+상태 202, 429, 5xx(데이터 준비 중의 503 `preparing` 포함; 재시도가 소진되면 `ErrServer`가 아니라 `ErrDataPreparing`과 일치), 네트워크 오류는 지수 백오프 + jitter(`WithBackoff`)로 자동 재시도됩니다(`WithMaxRetries(3)`). `Retry-After`는 정확히 따릅니다. 각 시도에는 자체 시간 제한이 있으며 기본값은 `WithTimeout(30*time.Second)`입니다(0 = 제한 없음). `ctx`는 호출 전체를 제한합니다. 모든 request(GET, POST, PUT, PATCH, DELETE)에는 재시도마다 동일한 `Idempotency-Key`가 자동으로 붙습니다. `ptb.IdempotencyKey("...")`로 직접 key를 줄 수 있습니다.
 
 ### 배치와 비용 추정
 

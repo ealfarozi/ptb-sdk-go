@@ -86,7 +86,7 @@ if b.NotModified { /* 304、0 クレジット */ }
 
 ### リトライと冪等性
 
-ステータス 202、429、5xx（データ準備中の 503 `preparing` を含む。リトライを使い切ると `ErrServer` ではなく `ErrDataPreparing` に一致）、ネットワークエラーは、指数バックオフ + jitter（`WithBackoff`）で自動的にリトライされます（`WithMaxRetries(3)`）。`Retry-After` には正確に従います。各試行には個別の制限時間があり、デフォルトは `WithTimeout(30*time.Second)`（0 = 無制限）です。`ctx` は呼び出し全体を制限します。すべての `POST` に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。独自の key は `ptb.IdempotencyKey("...")` で渡せます。
+ステータス 202、429、5xx（データ準備中の 503 `preparing` を含む。リトライを使い切ると `ErrServer` ではなく `ErrDataPreparing` に一致）、ネットワークエラーは、指数バックオフ + jitter（`WithBackoff`）で自動的にリトライされます（`WithMaxRetries(3)`）。`Retry-After` には正確に従います。各試行には個別の制限時間があり、デフォルトは `WithTimeout(30*time.Second)`（0 = 無制限）です。`ctx` は呼び出し全体を制限します。すべての request（GET、POST、PUT、PATCH、DELETE）に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。独自の key は `ptb.IdempotencyKey("...")` で渡せます。
 
 ### バッチとコスト見積もり
 

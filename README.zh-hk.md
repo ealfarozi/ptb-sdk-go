@@ -86,7 +86,7 @@ if b.NotModified { /* 304，0 積分 */ }
 
 ### 重試及冪等性
 
-狀態 202、429、5xx（包括數據準備中時的 503 `preparing`；重試用盡後會匹配 `ErrDataPreparing`，而非 `ErrServer`）及網絡錯誤會自動重試（`WithMaxRetries(3)`），採用指數退避 + jitter（`WithBackoff`）。`Retry-After` 會被嚴格遵從。每次嘗試都有獨立的時限，預設為 `WithTimeout(30*time.Second)`（0 = 無限制）；`ctx` 限制整個呼叫。每個 `POST` 都自動附帶 `Idempotency-Key`，每次重試保持不變。可透過 `ptb.IdempotencyKey("...")` 提供自訂 key。
+狀態 202、429、5xx（包括數據準備中時的 503 `preparing`；重試用盡後會匹配 `ErrDataPreparing`，而非 `ErrServer`）及網絡錯誤會自動重試（`WithMaxRetries(3)`），採用指數退避 + jitter（`WithBackoff`）。`Retry-After` 會被嚴格遵從。每次嘗試都有獨立的時限，預設為 `WithTimeout(30*time.Second)`（0 = 無限制）；`ctx` 限制整個呼叫。每個 request（GET、POST、PUT、PATCH、DELETE）都自動附帶 `Idempotency-Key`，每次重試保持不變。可透過 `ptb.IdempotencyKey("...")` 提供自訂 key。
 
 ### 批次及費用估算
 

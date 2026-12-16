@@ -86,7 +86,7 @@ if b.NotModified { /* 304，0 积分 */ }
 
 ### 重试与幂等性
 
-状态 202、429、5xx（包括数据准备中时的 503 `preparing`；重试用尽后匹配 `ErrDataPreparing`，而不是 `ErrServer`）以及网络错误会自动重试（`WithMaxRetries(3)`），采用指数退避 + jitter（`WithBackoff`）。`Retry-After` 会被严格遵循。每次尝试都有独立的时限，默认为 `WithTimeout(30*time.Second)`（0 = 无限制）；`ctx` 限制整个调用。每个 `POST` 都自动携带 `Idempotency-Key`，每次重试保持不变。可以通过 `ptb.IdempotencyKey("...")` 提供自定义 key。
+状态 202、429、5xx（包括数据准备中时的 503 `preparing`；重试用尽后匹配 `ErrDataPreparing`，而不是 `ErrServer`）以及网络错误会自动重试（`WithMaxRetries(3)`），采用指数退避 + jitter（`WithBackoff`）。`Retry-After` 会被严格遵循。每次尝试都有独立的时限，默认为 `WithTimeout(30*time.Second)`（0 = 无限制）；`ctx` 限制整个调用。每个 request（GET、POST、PUT、PATCH、DELETE）都自动携带 `Idempotency-Key`，每次重试保持不变。可以通过 `ptb.IdempotencyKey("...")` 提供自定义 key。
 
 ### 批量与费用估算
 

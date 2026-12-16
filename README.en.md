@@ -86,7 +86,7 @@ if b.NotModified { /* 304, 0 credits */ }
 
 ### Retry and idempotency
 
-Status 202, 429, 5xx (including 503 `preparing` while data is being prepared; once retries are exhausted it matches `ErrDataPreparing`, not `ErrServer`), and network errors are retried automatically (`WithMaxRetries(3)`) with exponential backoff + jitter (`WithBackoff`). `Retry-After` is followed exactly. Each attempt has its own time limit, `WithTimeout(30*time.Second)` by default (0 = no limit); `ctx` bounds the whole call. Every `POST` carries an automatic `Idempotency-Key` that stays the same on every retry. You can pass your own key via `ptb.IdempotencyKey("...")`.
+Status 202, 429, 5xx (including 503 `preparing` while data is being prepared; once retries are exhausted it matches `ErrDataPreparing`, not `ErrServer`), and network errors are retried automatically (`WithMaxRetries(3)`) with exponential backoff + jitter (`WithBackoff`). `Retry-After` is followed exactly. Each attempt has its own time limit, `WithTimeout(30*time.Second)` by default (0 = no limit); `ctx` bounds the whole call. Every request (GET, POST, PUT, PATCH, DELETE) carries an automatic `Idempotency-Key` that stays the same on every retry. You can pass your own key via `ptb.IdempotencyKey("...")`.
 
 ### Batch and cost estimates
 
