@@ -45,7 +45,23 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // X-PTB-Credi
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
 | `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
 
-70 个操作的映射表在 `ptb.Operations`。可选的数值参数使用指针，例如 `Limit: ptb.Int(500)`。SDK 尚未收录的端点可以用 `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` 调用。
+86 个操作的映射表在 `ptb.Operations`。可选的数值参数使用指针，例如 `Limit: ptb.Int(500)`。SDK 尚未收录的端点可以用 `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` 调用。
+
+### 会员功能
+
+`c.Me.*` 方法读取和修改 API 密钥所属账户的数据（Watchlist、Alert Autopilot、通知、图表测验、Journal），访问规则与网页版和 MCP 相同。Prime 已到期且没有代币的账户在续费前返回 403；Journal 和测验仅限有效 Prime 会员和员工。每次调用 1 Kredit，被拒绝的请求不扣费。每条 Alert Autopilot 通知扣 2 个 Play 代币，因此创建或恢复时必须传 `"acceptCost": true`。
+
+```go
+c.Me.UpdateWatchlist(ctx, map[string]any{"action": "add", "symbols": []string{"BBCA", "TLKM"}}, nil)
+c.Me.Alerts(ctx, &ptb.MeAlertsParams{Symbol: "BBCA"})
+c.Me.CreateAlert(ctx, map[string]any{"kind": "price", "symbol": "BBCA", "condition": "crossing_down",
+	"price": 7000, "expiresDays": 7, "acceptCost": true}, nil)
+c.Me.Journal(ctx, "theses", nil)                                              // 论点列表
+c.Me.UpdateJournal(ctx, "theses/<id>", map[string]any{"reason": "..."}, nil) // 允许 "/"，拒绝 ".."
+c.Guide.Get(ctx, nil)                                                         // 功能指南，0 Kredit
+```
+
+Journal 路径可以包含 `/`（例如 `theses/<id>`、`daily/2026-12-16`），发送时不转义。空段、`.`、`..`，或字母、数字、`_`、`-`、`.` 以外的字符会在发出请求前以 `error` 拒绝。其他新端点：`Screener.Brokers`、`Reference.ExtremeResults`。
 
 ### 分页
 

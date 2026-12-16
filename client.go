@@ -39,7 +39,7 @@ import (
 )
 
 // Version of this SDK.
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 // DefaultBaseURL is the production REST base URL.
 const DefaultBaseURL = "https://api.papertobillion.com/v1"
@@ -269,7 +269,7 @@ func (c *Client) newRequest(ctx context.Context, method, path string, query url.
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", c.userAgent)
-	if method == http.MethodPost {
+	if method == http.MethodPost || method == http.MethodPut || method == http.MethodPatch {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	// One key per logical call (GET included), reused on every retry of that call.

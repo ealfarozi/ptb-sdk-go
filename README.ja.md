@@ -45,7 +45,23 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // X-PTB-Credi
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
 | `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
 
-70 個の operation のマップは `ptb.Operations` にあります。任意の数値パラメータはポインタを使います（例：`Limit: ptb.Int(500)`）。SDK にまだないエンドポイントは `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` で呼び出せます。
+86 個の operation のマップは `ptb.Operations` にあります。任意の数値パラメータはポインタを使います（例：`Limit: ptb.Int(500)`）。SDK にまだないエンドポイントは `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` で呼び出せます。
+
+### メンバー機能
+
+`c.Me.*` メソッドは API キー所有者のアカウントのデータ（Watchlist、Alert Autopilot、通知、チャートクイズ、Journal）を読み書きします。アクセスルールは Web と MCP と同じです。Prime が終了しトークンのないアカウントは更新まで 403 になります。Journal とクイズは有効な Prime とスタッフのみ。1 ヒット 1 Kredit、拒否されたリクエストは課金されません。Alert Autopilot の通知は 1 件ごとに Play トークン 2 枚を消費するため、作成・再開時は `"acceptCost": true` が必須です。
+
+```go
+c.Me.UpdateWatchlist(ctx, map[string]any{"action": "add", "symbols": []string{"BBCA", "TLKM"}}, nil)
+c.Me.Alerts(ctx, &ptb.MeAlertsParams{Symbol: "BBCA"})
+c.Me.CreateAlert(ctx, map[string]any{"kind": "price", "symbol": "BBCA", "condition": "crossing_down",
+	"price": 7000, "expiresDays": 7, "acceptCost": true}, nil)
+c.Me.Journal(ctx, "theses", nil)                                              // テーシス一覧
+c.Me.UpdateJournal(ctx, "theses/<id>", map[string]any{"reason": "..."}, nil) // "/" 可、".." は拒否
+c.Guide.Get(ctx, nil)                                                         // 機能ガイド、0 Kredit
+```
+
+Journal のパスには `/` を含められ（例: `theses/<id>`、`daily/2026-12-16`）、エスケープせずに送信されます。空、`.`、`..` のセグメントや、英数字・`_`・`-`・`.` 以外の文字はリクエスト前に `error` で拒否されます。その他の新エンドポイント: `Screener.Brokers`、`Reference.ExtremeResults`。
 
 ### ページング
 

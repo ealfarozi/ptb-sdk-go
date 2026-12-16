@@ -17,7 +17,23 @@ from collections import OrderedDict
 
 SKIP_PARAMS = {"format", "Idempotency-Key"}  # format=csv goes through raw(); idempotency is automatic
 ROOT_NAMESPACES = {"compare", "batch"}
-NAME_OVERRIDES = {"getIndices": "list"}
+NAME_OVERRIDES = {
+    "getIndices": "list",
+    # Member features (/me): writes get a verb so they do not clash with the GET of the same path.
+    "postMeWatchlist": "update_watchlist",
+    "postMeAlerts": "create_alert",
+    "patchMeAlertsId": "update_alert",
+    "deleteMeAlertsId": "delete_alert",
+    "postMeNotificationsRead": "mark_notifications_read",
+    "postMeEpisodes": "create_episode",
+    "postMeEpisodesIdReveal": "reveal_episode",
+    "postMeJournalPath": "create_journal",
+    "putMeJournalPath": "update_journal",
+    "deleteMeJournalPath": "delete_journal",
+}
+# Path parameters that may contain "/" (e.g. journal "theses/<id>"). The SDK validates them
+# (safe characters only, no "." / ".." segments) and sends them without escaping "/".
+WILDCARD_PARAMS = {("/me/journal/{path}", "path")}
 
 
 def snake(s: str) -> str:
@@ -71,7 +87,9 @@ class Op:
         self.params = [p for p in o.get("parameters", []) if p["name"] not in SKIP_PARAMS]
         self.path_params = [p for p in self.params if p["in"] == "path"]
         self.query_params = [p for p in self.params if p["in"] == "query"]
-        self.has_body = "requestBody" in o
+        # Writes always take a JSON body (the spec does not always declare one for PUT/PATCH).
+        self.has_body = "requestBody" in o or self.method in ("POST", "PUT", "PATCH")
+        self.wildcards = {p["name"] for p in self.path_params if (path, p["name"]) in WILDCARD_PARAMS}
         self.paged = any(p["name"] == "cursor" for p in self.query_params)
         data = o["responses"]["200"]["content"]["application/json"]["schema"]["properties"]["data"]
         self.data_schema = data
@@ -101,6 +119,16 @@ def load_ops(spec):
         for m, o in v.items():
             if m in ("get", "post", "put", "delete", "patch"):
                 ops.append(Op(path, m, o))
+    # A write whose type name clashes with another operation's (GET and POST of one path) keeps
+    # its full operationId as type name.
+    bases = {}
+    for op in ops:
+        bases.setdefault(op.type_base, []).append(op)
+    for group in bases.values():
+        if len(group) > 1:
+            for op in group:
+                if op.method != "GET":
+                    op.type_base = pascal(op.op_id)
     seen = set()
     for op in ops:
         k = (op.namespace, op.name)
@@ -133,6 +161,57 @@ def doc_line(s):
 
 
 # ---------------------------------------------------------------- Python
+
+
+# Request bodies the spec only types as "object" (and the /batch result, which has no "data"
+# envelope). Shapes follow the examples in spec/openapi.json and docs/public-api/catalog.md.
+PY_BODY_TYPES = {
+    "postBatch": ("BatchRequest", "BatchData"),
+    "postQuotaEstimate": ("QuotaEstimateRequest", None),
+}
+
+PY_STATIC_TYPES = '''
+
+class RequestItem(TypedDict, total=False):
+    """One sub-request of ``batch`` / ``quota.estimate``."""
+
+    id: str  # your own label, echoed back in the result
+    path: Required[str]  # endpoint path without /v1, e.g. "/stocks/BBCA/quote"
+    params: Dict[str, Any]  # query parameters of that endpoint
+
+
+class QuotaEstimateRequest(TypedDict):
+    items: List[RequestItem]
+
+
+class BatchRequest(TypedDict, total=False):
+    items: Required[List[RequestItem]]
+    max_credits: int  # refuse the batch if the estimated maximum exceeds this
+
+
+class BatchItemError(TypedDict, total=False):
+    code: str
+    message: str
+    docs_url: str
+
+
+class BatchResult(TypedDict, total=False):
+    """One item of ``BatchData.results``; ``data`` has the shape of the endpoint called."""
+
+    id: str
+    status: int  # HTTP status of this item
+    credits_charged: int
+    data: Any
+    meta: Dict[str, Any]
+    error: BatchItemError
+
+
+class BatchData(TypedDict, total=False):
+    """``POST /batch`` answers without a ``data`` envelope; the SDK exposes the rest here."""
+
+    status: int
+    results: List[BatchResult]
+'''
 
 
 def py_emit(spec):
@@ -186,10 +265,11 @@ def py_emit(spec):
         "from typing import TYPE_CHECKING, Any, AsyncIterator, Dict, Iterator, List, Optional",
         "",
         "if sys.version_info >= (3, 11):",
-        "    from typing import Literal, TypedDict",
+        "    from typing import Literal, Required, TypedDict",
         "else:  # pragma: no cover",
-        "    from typing_extensions import Literal, TypedDict",
+        "    from typing_extensions import Literal, Required, TypedDict",
         "",
+        "from ._paths import _wildcard_path",
         "from ._response import Response",
         "",
         "if TYPE_CHECKING:  # pragma: no cover",
@@ -197,7 +277,9 @@ def py_emit(spec):
         "",
     ]
     for op in ops:
-        op.py_data = py_type(op.data_schema, op.type_base + "Data")
+        body_t, data_t = PY_BODY_TYPES.get(op.op_id, (None, None))
+        op.py_body = body_t or "Dict[str, Any]"
+        op.py_data = data_t or py_type(op.data_schema, op.type_base + "Data")
         op.py_row = py_type(op.row_schema, op.type_base + "DataItem") if op.row_schema else None
     body = []
     for name, fields in defs.items():
@@ -209,6 +291,7 @@ def py_emit(spec):
                 continue
             body.append(f"    {k}: {t}" + (f"  # {d}" if d and d != k else ""))
     out += body
+    out.append(PY_STATIC_TYPES.rstrip("\n"))
     out.append("")
 
     namespaces = OrderedDict()
@@ -220,7 +303,7 @@ def py_emit(spec):
         for p in op.path_params:
             args.append(f"{pyarg(p['name'])}: str")
         if op.has_body:
-            args.append("body: Dict[str, Any]")
+            args.append(f"body: {op.py_body}")
         kw = [f"{pyarg(p['name'])}: {ptype(p)}" for p in op.query_params if p.get("required")]
         for p in op.query_params:
             if p["name"] == "cursor" or p.get("required"):
@@ -229,7 +312,7 @@ def py_emit(spec):
         if op.paged:
             kw.append("cursor: Optional[str] = None")
         kw.append("if_none_match: Optional[str] = None")
-        if op.has_body:
+        if op.method != "GET":
             kw.append("idempotency_key: Optional[str] = None")
         return args + ["*"] + kw
 
@@ -237,13 +320,16 @@ def py_emit(spec):
         lines = []
         path = op.path
         for p in op.path_params:
-            path = path.replace("{" + p["name"] + "}", "{" + pyarg(p["name"]) + "}")
+            a = pyarg(p["name"])
+            path = path.replace("{" + p["name"] + "}", "{_wildcard_path(" + a + ")}" if p["name"] in op.wildcards else "{" + a + "}")
         fpath = "f" + json.dumps(path) if op.path_params else json.dumps(path)
         q = ", ".join(f"{json.dumps(p['name'])}: {pyarg(p['name'])}" for p in op.query_params)
         lines.append(f"        params: Dict[str, Any] = {{{q}}}")
         args = [json.dumps(op.method), fpath, "params"]
         if op.has_body:
-            args += ["body=body", "idempotency_key=idempotency_key"]
+            args.append("body=body")
+        if op.method != "GET":
+            args.append("idempotency_key=idempotency_key")
         args.append("if_none_match=if_none_match")
         lines.append(f"        return {transport_call}({', '.join(args)})")
         return lines
@@ -314,12 +400,63 @@ def py_emit(spec):
     ops_map = ", ".join(
         json.dumps(f"{op.method} {op.path}") + ": " + json.dumps((op.namespace + "." if op.namespace else "") + op.name) for op in ops
     )
-    out.append("\n#: Every REST operation -> SDK method (``namespace.method``)")
-    out.append(f"OPERATIONS: Dict[str, str] = {{{ops_map}}}")
+    out.append("\n#: Every REST operation -> SDK method (``namespace.method``). Private; used by tests and tooling.")
+    out.append(f"_OPERATIONS: Dict[str, str] = {{{ops_map}}}")
     return "\n".join(out) + "\n"
 
 
 # ---------------------------------------------------------------- TypeScript
+
+
+# The spec types the /batch and /quota/estimate request bodies (and the /batch response, which has no
+# "data" envelope) as a bare object. Their shapes come from the backend handler (internal/publicapi/batch.go)
+# and docs/public-api/catalog.md, so the TS SDK declares them here.
+TS_SDK_TYPES = """/** One sub-request of `batch()` / `quota.estimate()`. */
+export interface BatchItemRequest {
+  /** Unique within the request, max 64 characters. Echoed back in the result. */
+  id: string;
+  /** Endpoint path without `/v1` and without a query string, e.g. `/stocks/BBCA/quote`. */
+  path: string;
+  /** Query parameters. The server accepts string values only. */
+  params?: Record<string, string>;
+}
+
+/** Body of `quota.estimate()` (max 50 items). */
+export interface QuotaEstimateBody {
+  items: BatchItemRequest[];
+}
+
+/** Body of `batch()`. Item limit depends on the plan (prepaid 10, Dev 25, Pro 50, Business 100). */
+export interface BatchBody {
+  items: BatchItemRequest[];
+  /** Reject the whole batch (HTTP 402 `max_credits_exceeded`) when the estimated cost is higher. */
+  max_credits?: number;
+}
+
+/** One item of the `batch()` response, in request order. */
+export interface BatchResult {
+  id: string;
+  /** HTTP status of the sub-request. */
+  status: number;
+  /** Credits charged for this item (0 when it failed). */
+  credits_charged?: number;
+  /** Present when `status` < 300; same shape as the endpoint's own `data`. */
+  data?: unknown;
+  meta?: Meta;
+  /** Present when the item failed. */
+  error?: { code?: string; message?: string; docs_url?: string };
+}
+
+/** `r.data` of `batch()`: the batch response has no `data` envelope, so the SDK exposes `status` + `results`. */
+export interface BatchData {
+  /** COMPLETE (all items OK), PARTIAL (some failed) or FAILED (all failed). */
+  status?: "COMPLETE" | "PARTIAL" | "FAILED";
+  results?: BatchResult[];
+}
+"""
+_COMMA_LIST = re.compile(r"dipisah koma|comma.separated", re.I)
+TS_BODY_TYPES = {"/batch": "BatchBody", "/quota/estimate": "QuotaEstimateBody"}
+TS_DATA_TYPES = {"/batch": "BatchData"}
 
 
 def ts_emit(spec):
@@ -354,18 +491,22 @@ def ts_emit(spec):
         if "enum" in s:
             return " | ".join(json.dumps(e) for e in s["enum"])
         ts, _ = schema_types(s)
+        if ts == ["string"] and _COMMA_LIST.search(p.get("description") or ""):
+            return "string | string[]"  # arrays are joined with "," by the transport
         return {"string": "string", "integer": "number", "number": "number", "boolean": "boolean"}.get(ts[0] if ts else "", "unknown")
 
     for op in ops:
-        op.ts_data = ts_type(op.data_schema, op.type_base + "Data")
+        op.ts_data = TS_DATA_TYPES.get(op.path) or ts_type(op.data_schema, op.type_base + "Data")
         op.ts_row = ts_type(op.row_schema, op.type_base + "DataItem") if op.row_schema else None
 
     out = [
         "// Code generated by scripts/generate.py from spec/openapi.json. DO NOT EDIT.",
         "/* eslint-disable */",
+        'import { wildcardPath } from "./paths.js";',
         'import type { Transport, RequestOptions } from "./transport.js";',
-        'import type { PTBResponse } from "./response.js";',
+        'import type { Meta, PTBResponse } from "./response.js";',
         "",
+        TS_SDK_TYPES,
     ]
     for name, fields in defs.items():
         out.append(f"export interface {name} {{")
@@ -390,7 +531,8 @@ def ts_emit(spec):
     def path_expr(op):
         path = op.path
         for p in op.path_params:
-            path = path.replace("{" + p["name"] + "}", "${encodeURIComponent(" + camel(p["name"]) + ")}")
+            fn = "wildcardPath" if p["name"] in op.wildcards else "encodeURIComponent"
+            path = path.replace("{" + p["name"] + "}", "${" + fn + "(" + camel(p["name"]) + ")}")
         return "`" + path + "`"
 
     for ns, nops in namespaces.items():
@@ -402,7 +544,7 @@ def ts_emit(spec):
             mname = camel(op.name)
             pargs = [f"{camel(p['name'])}: string" for p in op.path_params]
             if op.has_body:
-                pargs.append("body: Record<string, unknown>")
+                pargs.append(f"body: {TS_BODY_TYPES.get(op.path, 'Record<string, unknown>')}")
             req = any(p.get("required") for p in op.query_params)
             pdef = f"params: {op.type_base}Params" if req else f"params: {op.type_base}Params = {{}}"
             sig = ", ".join(pargs + [pdef, "options: RequestOptions = {}"])
@@ -437,6 +579,7 @@ def ts_emit(spec):
         if ns:
             out.append(f"  readonly {camel(ns)}: {pascal(ns)}API;")
     out.append("}\n")
+    out.append("/** @internal */")
     out.append("export function buildEndpoints(t: Transport) {")
     out.append("  const root = new RootAPI(t);")
     out.append("  return {")
@@ -446,7 +589,7 @@ def ts_emit(spec):
     for op in namespaces.get(None, []):
         out.append(f"    {camel(op.name)}: root.{camel(op.name)}.bind(root),")
     out.append("  };\n}\n")
-    out.append("/** Every REST operation -> SDK method (`namespace.method`). */")
+    out.append("/** @internal Every REST operation -> SDK method (`namespace.method`). */")
     out.append("export const OPERATIONS: Record<string, string> = {")
     for op in ops:
         out.append(
@@ -476,7 +619,7 @@ def go_emit(spec):
         if len(ts) == 1 and ts[0] == "array" and nullable and not s.get("items"):
             return "[]any"  # a nil slice already represents null
         if len(ts) == 1 and ts[0].startswith("array of "):
-            return "[]" + go_type({"type": ts[0][len("array of "):]}, name + "Item")  # e.g. "array of string"; nil = null
+            return "[]" + go_type({"type": ts[0][len("array of ") :]}, name + "Item")  # e.g. "array of string"; nil = null
         if not ts or len(ts) > 1:
             return "any"
         t = ts[0]
@@ -499,7 +642,7 @@ def go_emit(spec):
             it = items.get("type")
             if isinstance(it, str) and it.startswith("array of "):
                 # Contract quirk: items spelled "array of integer" mean integer items (lvn is []int64 in the backend).
-                items = {**items, "type": it[len("array of "):]}
+                items = {**items, "type": it[len("array of ") :]}
             return "[]" + go_type(items, name + "Item")
         base = {"string": "string", "integer": "int64", "number": "float64", "boolean": "bool"}.get(t, "any")
         return ("*" + base) if nullable and base != "any" else base
@@ -587,7 +730,9 @@ def go_emit(spec):
         for part in parts:
             if not part:
                 continue
-            if part.startswith("{"):
+            if part.startswith("{") and part[1:-1] in op.wildcards:
+                exprs.append(camel(part[1:-1]) + "Seg")
+            elif part.startswith("{"):
                 exprs.append(f"url.PathEscape({camel(part[1:-1])})")
             else:
                 exprs.append(json.dumps(part))
@@ -616,6 +761,9 @@ def go_emit(spec):
                     out.append(("// " + ln).rstrip())
             out.append(f"func {recv} {mname}({', '.join(args)}) (*Response[{op.go_data}], error) {{")
             body = "body" if op.has_body else "nil"
+            for w in sorted(op.wildcards):
+                out.append(f"\t{camel(w)}Seg, err := wildcardPath({camel(w)})")
+                out.append("\tif err != nil {\n\t\treturn nil, err\n\t}")
             out.append(f"\treturn do[{op.go_data}]({cl}, ctx, {json.dumps(op.method)}, {path_expr(op)}, params.values(), {body}, opts...)")
             out.append("}\n")
             if op.paged and op.go_row:

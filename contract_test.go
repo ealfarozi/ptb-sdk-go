@@ -71,6 +71,8 @@ func TestContractAgainstMock(t *testing.T) {
 						if ex == "" {
 							ex = "BBCA"
 						}
+						// The mock cannot match "/" inside a path parameter (journal "theses/<id>").
+						ex, _, _ = strings.Cut(ex, "/")
 						args = append(args, reflect.ValueOf(ex))
 					}
 				}
@@ -86,6 +88,9 @@ func TestContractAgainstMock(t *testing.T) {
 						t.Fatalf("%s: example body: %v", key, err)
 					}
 					args = append(args, bv.Elem())
+				} else if method == "put" || method == "patch" || method == "post" {
+					// Writes always take a body argument; the mock rejects a body the spec does not declare.
+					args = append(args, reflect.Zero(ft.In(len(args))))
 				}
 				if ft.IsVariadic() && ft.NumIn()-1 <= len(args) {
 					out := fn.Call(args)

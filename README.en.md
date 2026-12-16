@@ -45,7 +45,23 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // X-PTB-Credi
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
 | `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
 
-A map of the 70 operations is in `ptb.Operations`. Optional numeric parameters use pointers, for example `Limit: ptb.Int(500)`. Endpoints not yet in the SDK can be called with `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
+A map of the 86 operations is in `ptb.Operations`. Optional numeric parameters use pointers, for example `Limit: ptb.Int(500)`. Endpoints not yet in the SDK can be called with `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
+
+### Member features
+
+`c.Me.*` methods read and change the data of the account that owns the API key (Watchlist, Alert Autopilot, notifications, chart quiz, Journal), with the same access rules as the web app and MCP. An account whose Prime ended and that has no tokens gets 403 until renewed; Journal and quiz are for active Prime and staff only. 1 Kredit per hit; refused requests are not charged. Every Alert Autopilot notification costs 2 Play tokens, so `"acceptCost": true` is required to create or resume one.
+
+```go
+c.Me.UpdateWatchlist(ctx, map[string]any{"action": "add", "symbols": []string{"BBCA", "TLKM"}}, nil)
+c.Me.Alerts(ctx, &ptb.MeAlertsParams{Symbol: "BBCA"})
+c.Me.CreateAlert(ctx, map[string]any{"kind": "price", "symbol": "BBCA", "condition": "crossing_down",
+	"price": 7000, "expiresDays": 7, "acceptCost": true}, nil)
+c.Me.Journal(ctx, "theses", nil)                                              // list theses
+c.Me.UpdateJournal(ctx, "theses/<id>", map[string]any{"reason": "..."}, nil) // "/" allowed, ".." rejected
+c.Guide.Get(ctx, nil)                                                         // feature guide, 0 Kredit
+```
+
+A journal path may contain `/` (e.g. `theses/<id>`, `daily/2026-12-16`) and is sent unescaped. Empty, `.` and `..` segments, or characters other than letters, digits, `_`, `-`, `.`, are rejected with an `error` before any request. Other new endpoints: `Screener.Brokers`, `Reference.ExtremeResults`.
 
 ### Paging
 

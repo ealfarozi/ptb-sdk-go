@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-16
 
+- Spec synced with the Public API of 2026-12-16: 16 new operations.
+- Member features (`/me`), for the account that owns the API key and with the same access rules as the web app and MCP: an account whose Prime ended and that has no tokens gets 403 until renewed; Journal and quiz are for active Prime and staff only. 1 Kredit per hit; refused requests are not charged.
+  - Watchlist: `Me.UpdateWatchlist`.
+  - Alert Autopilot: `Me.Alerts`, `Me.CreateAlert`, `Me.UpdateAlert`, `Me.DeleteAlert`.
+  - Notifications: `Me.Notifications`, `Me.MarkNotificationsRead`.
+  - Chart quiz: `Me.CreateEpisode`, `Me.RevealEpisode`.
+  - Journal: `Me.Journal`, `Me.CreateJournal`, `Me.UpdateJournal`, `Me.DeleteJournal`. `path` may contain `/` (e.g. `theses/<id>`) and is sent unescaped; empty, `.` and `..` segments and characters other than letters, digits, `_`, `-`, `.` return an error before any request.
+- `Guide.Get` (`GET /guide`, 0 Kredit), `Screener.Brokers`, `Reference.ExtremeResults`.
+- PUT/PATCH/DELETE operations; `Content-Type: application/json` is also sent for PUT and PATCH. Writes accept `IdempotencyKey(...)` (generated automatically when omitted, reused across retries).
 - `errors.Is(err, ErrInvalidParams)` also matches the legacy code `invalid_param`.
 - New codes and sentinels: `access_blocked` (403) → `ErrAccessBlocked`, `idempotency_in_progress` (409) → `ErrIdempotencyInProgress`.
 

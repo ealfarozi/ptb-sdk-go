@@ -48,7 +48,23 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // header X-PT
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
 | `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
 
-Peta 70 operasi ada di `ptb.Operations`. Parameter angka opsional memakai pointer, misalnya `Limit: ptb.Int(500)`. Endpoint yang belum ada di SDK bisa dipanggil dengan `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
+Peta 86 operasi ada di `ptb.Operations`. Parameter angka opsional memakai pointer, misalnya `Limit: ptb.Int(500)`. Endpoint yang belum ada di SDK bisa dipanggil dengan `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)`.
+
+### Fitur member
+
+Method `c.Me.*` membaca dan mengubah data milik akun pemilik API key (Watchlist, Alert Autopilot, notifikasi, kuis chart, Jurnal), dengan aturan akses yang sama seperti web dan MCP. Akun yang Prime-nya berakhir dan tidak punya token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. Biaya 1 Kredit per hit; permintaan yang ditolak tidak dipotong. Setiap notifikasi Alert Autopilot memotong 2 token Play, jadi `"acceptCost": true` wajib saat membuat atau mengaktifkan lagi.
+
+```go
+c.Me.UpdateWatchlist(ctx, map[string]any{"action": "add", "symbols": []string{"BBCA", "TLKM"}}, nil)
+c.Me.Alerts(ctx, &ptb.MeAlertsParams{Symbol: "BBCA"})
+c.Me.CreateAlert(ctx, map[string]any{"kind": "price", "symbol": "BBCA", "condition": "crossing_down",
+	"price": 7000, "expiresDays": 7, "acceptCost": true}, nil)
+c.Me.Journal(ctx, "theses", nil)                                              // daftar tesis
+c.Me.UpdateJournal(ctx, "theses/<id>", map[string]any{"reason": "..."}, nil) // "/" boleh, ".." ditolak
+c.Guide.Get(ctx, nil)                                                         // panduan fitur, 0 Kredit
+```
+
+Path jurnal boleh berisi `/` (mis. `theses/<id>`, `daily/2026-12-16`) dan dikirim tanpa di-escape. Segmen kosong, `.`, `..`, atau karakter selain huruf, angka, `_`, `-`, `.` ditolak dengan `error` sebelum request dikirim. Endpoint baru lain: `Screener.Brokers`, `Reference.ExtremeResults`.
 
 ### Paging
 
@@ -147,7 +163,7 @@ c, err := ptb.New() // reads PTB_API_KEY
 q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 ```
 
-- **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 70 operations.
+- **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 86 operations.
 - **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) is billed 5 Kredit per 1,000 not-yet-paid trades (minimum 5 per request), shared per account + symbol + day.
 - **Credits:** `Response.Billing` exposes the `billing` block and the `X-PTB-Credits-*` headers. `Response.RateLimit` is also available.
 - **ETag:** `ptb.IfNoneMatch(etag)`. A 304 sets `NotModified` and costs 0 Kredit.
@@ -159,6 +175,22 @@ q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 - **WebSocket:** `Stream` (options `WithStream*`, channels `ptb.Channel*` / `ptb.Channels()`, `Messages` returns `iter.Seq2`, errors as `*StreamError`) supports subscribe/unsubscribe/resume, auto-reconnect, and idle ping. Only `trades` is resumed from the last `seq` per symbol (resent trades cost 5 Kredit per 1,000); other channels are simply re-subscribed. Per-channel rates are listed in `spec/asyncapi.json` (e.g. `picks` costs 1 Kredit per minute; `bookevents` 5 Kredit per second per symbol, with no initial data and no resume).
 
 See [`examples/`](examples).
+
+### Member features
+
+`c.Me.*` methods read and change the data of the account that owns the API key (Watchlist, Alert Autopilot, notifications, chart quiz, Journal), with the same access rules as the web app and MCP. An account whose Prime ended and that has no tokens gets 403 until renewed; Journal and quiz are for active Prime and staff only. 1 Kredit per hit; refused requests are not charged. Every Alert Autopilot notification costs 2 Play tokens, so `"acceptCost": true` is required to create or resume one.
+
+```go
+c.Me.UpdateWatchlist(ctx, map[string]any{"action": "add", "symbols": []string{"BBCA", "TLKM"}}, nil)
+c.Me.Alerts(ctx, &ptb.MeAlertsParams{Symbol: "BBCA"})
+c.Me.CreateAlert(ctx, map[string]any{"kind": "price", "symbol": "BBCA", "condition": "crossing_down",
+	"price": 7000, "expiresDays": 7, "acceptCost": true}, nil)
+c.Me.Journal(ctx, "theses", nil)                                              // list theses
+c.Me.UpdateJournal(ctx, "theses/<id>", map[string]any{"reason": "..."}, nil) // "/" allowed, ".." rejected
+c.Guide.Get(ctx, nil)                                                         // feature guide, 0 Kredit
+```
+
+A journal path may contain `/` (e.g. `theses/<id>`, `daily/2026-12-16`) and is sent unescaped. Empty, `.` and `..` segments, or characters other than letters, digits, `_`, `-`, `.`, are rejected with an `error` before any request. Other new endpoints: `Screener.Brokers`, `Reference.ExtremeResults`.
 
 ---
 

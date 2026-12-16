@@ -62,7 +62,7 @@
     },
     "heatmap": {
       "address": "heatmap",
-      "description": "Order book tiap 5 detik, maksimal 10 level harga terbaik per sisi. Kredit: 5 kredit per menit per saham",
+      "description": "Order book langsung tiap ada perubahan, maksimal 10 level harga terbaik per sisi. Kredit: 5 kredit per menit per saham",
       "messages": {
         "heatmap_subscribed": {
           "$ref": "#/components/messages/heatmap_subscribed"
@@ -1378,7 +1378,7 @@
                 },
                 "last": {
                   "type": "integer",
-                  "description": "Harga terakhir; sama dengan close (Rp)"
+                  "description": "Harga terakhir dari ringkasan harga streaming papan reguler (Rp); tanpa seq transaksi, pakai channel trades untuk harga per transaksi"
                 },
                 "low": {
                   "type": "integer",
