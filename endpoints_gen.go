@@ -469,7 +469,7 @@ type MarketNetFlowDataRowsItem struct {
 
 // MarketForeignFlowData is generated from the OpenAPI schema.
 type MarketForeignFlowData struct {
-	From            string                                     `json:"from,omitempty"`             // Awal rentang yang dipakai (YYYY-MM-DD); dipotong ke batas 180 hari
+	From            string                                     `json:"from,omitempty"`             // Awal rentang yang dipakai (YYYY-MM-DD)
 	History         []MarketForeignFlowDataHistoryItem         `json:"history,omitempty"`          // Net asing seluruh pasar per sesi dalam rentang, terbaru dulu
 	Monthly         MarketForeignFlowDataMonthly               `json:"monthly,omitempty"`          // Akumulasi 20 sesi terbaru dalam rentang
 	Period          MarketForeignFlowDataPeriod                `json:"period,omitempty"`           // Akumulasi seluruh sesi dalam rentang
@@ -1983,7 +1983,7 @@ func (p *MarketMoversParams) values() url.Values {
 
 // MarketBubblesParams are the query parameters of GET /market/bubbles.
 type MarketBubblesParams struct {
-	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD, maks 180 hari, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)
+	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)
 	Window  string `query:"window"`  // Jendela waktu: 1s–30m dan 1H = transaksi dalam N detik/menit terakhir; 1D = sesi hari ini (vs prev); 5D/20D = N sesi terakhir termasuk hari ini (vs close N sesi lalu). Sesi selesai (`date`) hanya 1D (1s|5s|10s|30s|1m|3m|5m|15m|30m|1H|1D|5D|20D)
 	Symbols string `query:"symbols"` // Daftar kode saham dipisah koma
 	Sort    string `query:"sort"`    // Kolom urutan: value, change_pct, delta_value, delta_pct, rvol, symbol; arah lewat `order` (value|change_pct|delta_value|delta_pct|rvol|symbol)
@@ -2011,7 +2011,7 @@ func (p *MarketBubblesParams) values() url.Values {
 
 // MarketNetFlowParams are the query parameters of GET /market/net-flow.
 type MarketNetFlowParams struct {
-	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD, maks 180 hari). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)
+	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)
 	Symbols string `query:"symbols"` // Daftar kode saham dipisah koma
 	Sort    string `query:"sort"`    // Kolom urutan: net_value, buy_value, sell_value, big_buy, big_sell, change_pct, symbol; arah lewat `order` (net_value|buy_value|sell_value|big_buy|big_sell|change_pct|symbol)
 	Order   string `query:"order"`   // Arah urutan (asc|desc)
@@ -2170,7 +2170,7 @@ func (p *MarketScriplessParams) values() url.Values {
 // MarketScriplessTopParams are the query parameters of GET /market/scripless/top.
 type MarketScriplessTopParams struct {
 	Metric string `query:"metric"` // Dasar peringkat: lot, pct_outstanding, value (per event konversi), atau frequency (per saham, jumlah event konversi) (lot|frequency|pct_outstanding|value)
-	Period string `query:"period"` // Rentang hari kalender ke belakang dari hari ini: 1D, 7D, 30D, 3M, 6M, YTD (sejak 1 Januari); dipotong ke batas 180 hari (1D|7D|30D|3M|6M|YTD)
+	Period string `query:"period"` // Rentang hari kalender ke belakang dari hari ini: 1D, 7D, 30D, 3M, 6M, YTD (sejak 1 Januari) (1D|7D|30D|3M|6M|YTD)
 	Limit  *int64 `query:"limit"`  // Jumlah baris peringkat (1–100)
 	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
@@ -3323,6 +3323,8 @@ type QuotaService struct{ c *Client }
 
 // Estimate calls POST /quota/estimate — Perkiraan biaya sebelum menarik data. Gratis, tetap tercatat di /account/usage dan Console > Pemakaian dengan kredit 0
 //
+// Nilai di params boleh string, angka, atau boolean (mis. "limit": 1000 sama dengan "limit": "1000"); objek, array, dan null ditolak.
+//
 // **Kredit:** 0 kredit (tetap kena rate limit)
 func (s *QuotaService) Estimate(ctx context.Context, body QuotaEstimateRequest, params *QuotaEstimateParams, opts ...RequestOption) (*Response[QuotaEstimateData], error) {
 	return do[QuotaEstimateData](s.c, ctx, "POST", "/quota/estimate", params.values(), body, opts...)
@@ -3973,7 +3975,7 @@ func (c *Client) Compare(ctx context.Context, params *CompareParams, opts ...Req
 
 // Batch calls POST /batch — Banyak request dalam satu panggilan
 //
-// Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow memakai aturan 5 kredit per 1.000 trade. Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100.
+// Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow memakai aturan 5 kredit per 1.000 trade. Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
 //
 // **Kredit:** Batch sendiri gratis; biaya = jumlah biaya tiap item (item gagal 0 kredit)
 func (c *Client) Batch(ctx context.Context, body BatchRequest, params *BatchParams, opts ...RequestOption) (*Response[BatchResult], error) {
