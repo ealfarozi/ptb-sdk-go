@@ -464,3 +464,17 @@ func TestChannelsCopy(t *testing.T) {
 		t.Fatal(b)
 	}
 }
+
+func TestParamMapAcceptsNumbers(t *testing.T) {
+	var it BatchItem
+	if err := json.Unmarshal([]byte(`{"id":"a","path":"/x","params":{"limit":1000,"adj":true,"date":"2026-11-27"}}`), &it); err != nil {
+		t.Fatal(err)
+	}
+	if it.Params["limit"] != "1000" || it.Params["adj"] != "true" || it.Params["date"] != "2026-11-27" {
+		t.Fatalf("%v", it.Params)
+	}
+	_ = BatchItem{Params: map[string]string{"from": "2026-11-01"}} // map literals still compile
+	if err := json.Unmarshal([]byte(`{"params":{"x":[1]}}`), &it); err == nil {
+		t.Fatal("array accepted")
+	}
+}

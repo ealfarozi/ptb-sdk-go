@@ -3,14 +3,16 @@ package ptb
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strconv"
 )
 
 // BatchItem is one sub-request of POST /batch or POST /quota/estimate. Path is a /v1 path
 // without query string (e.g. "/stocks/BBCA/quote"); Params are its query parameters.
 type BatchItem struct {
-	ID     string            `json:"id"` // Unique within the request, max 64 characters
-	Path   string            `json:"path"`
-	Params map[string]string `json:"params,omitempty"`
+	ID     string   `json:"id"` // Unique within the request, max 64 characters
+	Path   string   `json:"path"`
+	Params ParamMap `json:"params,omitempty"`
 }
 
 // BatchRequest is the body of POST /batch.
@@ -79,4 +81,37 @@ func (r BatchItemResult) Decode(v any) error {
 		return errors.New("ptb: batch item " + r.ID + " has no data")
 	}
 	return json.Unmarshal(r.Data, v)
+}
+
+// ParamMap holds batch item query parameters. It is a map[string]string, so
+// map literals still work; when decoding JSON it also accepts numbers and
+// booleans (the API takes "limit": 1000 the same as "limit": "1000").
+type ParamMap map[string]string
+
+// UnmarshalJSON accepts string, number and boolean values.
+func (m *ParamMap) UnmarshalJSON(b []byte) error {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	out := make(ParamMap, len(raw))
+	for k, v := range raw {
+		var s string
+		if err := json.Unmarshal(v, &s); err == nil {
+			out[k] = s
+			continue
+		}
+		var n json.Number
+		if err := json.Unmarshal(v, &n); err == nil {
+			out[k] = n.String()
+			continue
+		}
+		var bv bool
+		if err := json.Unmarshal(v, &bv); err != nil {
+			return fmt.Errorf("ptb: params.%s must be a string, number or boolean", k)
+		}
+		out[k] = strconv.FormatBool(bv)
+	}
+	*m = out
+	return nil
 }
