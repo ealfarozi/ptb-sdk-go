@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 — 2026-12-16
+
+- Spec synced: member history has no time window anymore (every stored day); one request returns at most 1,000 rows, and daily per-broker/stock series take at most 180 days per request. Endpoint descriptions updated.
+- `BatchItem.Params` is now `ParamMap` (still a `map[string]string`, so map literals keep working); decoding JSON accepts numbers and booleans such as `"limit": 1000`.
+
 ## 0.4.0 — 2026-12-16
 
 - Spec synced with the Public API of 2026-12-16: 16 new operations.
