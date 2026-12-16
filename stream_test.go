@@ -98,6 +98,24 @@ func TestStreamReconnectResume(t *testing.T) {
 			break
 		}
 	}
+	// The client sends resume then subscribe on the second connection; the fake
+	// answers resume with an error that ends the loop above, so subscribe may not
+	// be recorded yet. Wait for both ops before asserting.
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		f.mu.Lock()
+		n := 0
+		for _, o := range f.ops {
+			if o[0].(int) == 2 {
+				n++
+			}
+		}
+		f.mu.Unlock()
+		if n >= 2 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.auth[0] != "Bearer ptbk_test_dummy" || f.conns != 2 {
@@ -113,7 +131,7 @@ func TestStreamReconnectResume(t *testing.T) {
 	if first["op"] != "subscribe" || first["symbols"].([]any)[0] != "BBCA" {
 		t.Fatalf("first %v", first)
 	}
-	if second[0]["op"] != "resume" || second[0]["from_seq"].(float64) != 2 || second[1]["op"] != "subscribe" {
+	if len(second) < 2 || second[0]["op"] != "resume" || second[0]["from_seq"].(float64) != 2 || second[1]["op"] != "subscribe" {
 		t.Fatalf("second %v", second)
 	}
 	if len(seqs) < 3 || seqs[0] != 1 || seqs[1] != 2 || seqs[2] != 3 || lastErr != "insufficient_credits" {
