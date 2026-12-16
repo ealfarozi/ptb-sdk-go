@@ -45,7 +45,23 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // X-PTB-Credi
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
 | `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
 
-70 個の operation のマップは `ptb.Operations` にあります。任意の数値パラメータはポインタを使います（例：`Limit: ptb.Int(500)`）。SDK にまだないエンドポイントは `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` で呼び出せます。
+86 個の operation のマップは `ptb.Operations` にあります。任意の数値パラメータはポインタを使います（例：`Limit: ptb.Int(500)`）。SDK にまだないエンドポイントは `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` で呼び出せます。
+
+### メンバー機能
+
+`c.Me.*` メソッドは API キー所有者のアカウントのデータ（Watchlist、Alert Autopilot、通知、チャートクイズ、Journal）を読み書きします。アクセスルールは Web と MCP と同じです。Prime が終了しトークンのないアカウントは更新まで 403 になります。Journal とクイズは有効な Prime とスタッフのみ。1 ヒット 1 Kredit、拒否されたリクエストは課金されません。Alert Autopilot の通知は 1 件ごとに Play トークン 2 枚を消費するため、作成・再開時は `"acceptCost": true` が必須です。
+
+```go
+c.Me.UpdateWatchlist(ctx, map[string]any{"action": "add", "symbols": []string{"BBCA", "TLKM"}}, nil)
+c.Me.Alerts(ctx, &ptb.MeAlertsParams{Symbol: "BBCA"})
+c.Me.CreateAlert(ctx, map[string]any{"kind": "price", "symbol": "BBCA", "condition": "crossing_down",
+	"price": 7000, "expiresDays": 7, "acceptCost": true}, nil)
+c.Me.Journal(ctx, "theses", nil)                                              // テーシス一覧
+c.Me.UpdateJournal(ctx, "theses/<id>", map[string]any{"reason": "..."}, nil) // "/" 可、".." は拒否
+c.Guide.Get(ctx, nil)                                                         // 機能ガイド、0 Kredit
+```
+
+Journal のパスには `/` を含められ（例: `theses/<id>`、`daily/2026-12-16`）、エスケープせずに送信されます。空、`.`、`..` のセグメントや、英数字・`_`・`-`・`.` 以外の文字はリクエスト前に `error` で拒否されます。その他の新エンドポイント: `Screener.Brokers`、`Reference.ExtremeResults`。
 
 ### ページング
 
@@ -70,7 +86,7 @@ if b.NotModified { /* 304、0 クレジット */ }
 
 ### リトライと冪等性
 
-ステータス 202、429、5xx（データ準備中の 503 `preparing` を含む。リトライを使い切ると `ErrServer` ではなく `ErrDataPreparing` に一致）、ネットワークエラーは、指数バックオフ + jitter（`WithBackoff`）で自動的にリトライされます（`WithMaxRetries(3)`）。`Retry-After` には正確に従います。各試行には個別の制限時間があり、デフォルトは `WithTimeout(30*time.Second)`（0 = 無制限）です。`ctx` は呼び出し全体を制限します。すべての `POST` に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。独自の key は `ptb.IdempotencyKey("...")` で渡せます。
+ステータス 202、429、5xx（データ準備中の 503 `preparing` を含む。リトライを使い切ると `ErrServer` ではなく `ErrDataPreparing` に一致）、ネットワークエラーは、指数バックオフ + jitter（`WithBackoff`）で自動的にリトライされます（`WithMaxRetries(3)`）。`Retry-After` には正確に従います。各試行には個別の制限時間があり、デフォルトは `WithTimeout(30*time.Second)`（0 = 無制限）です。`ctx` は呼び出し全体を制限します。すべての request（GET、POST、PUT、PATCH、DELETE）に、リトライ間で同一の `Idempotency-Key` が自動で付与されます。独自の key は `ptb.IdempotencyKey("...")` で渡せます。
 
 ### バッチとコスト見積もり
 

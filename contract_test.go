@@ -71,6 +71,8 @@ func TestContractAgainstMock(t *testing.T) {
 						if ex == "" {
 							ex = "BBCA"
 						}
+						// The mock cannot match "/" inside a path parameter (journal "theses/<id>").
+						ex, _, _ = strings.Cut(ex, "/")
 						args = append(args, reflect.ValueOf(ex))
 					}
 				}

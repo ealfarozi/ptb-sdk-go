@@ -67,6 +67,235 @@ type MeWatchlistData struct {
 	Symbols []string `json:"symbols,omitempty"` // Kode saham yang diberi bintang di Watchlist akun (dibagi dengan menu Net Flow di web); kosong bila belum ada
 }
 
+// MeAlertsData is generated from the OpenAPI schema.
+type MeAlertsData struct {
+	Alerts    []string              `json:"alerts,omitempty"`    // Alert: id, kind, symbol, status, kondisi, kedaluwarsa
+	Autopilot MeAlertsDataAutopilot `json:"autopilot,omitempty"` // Ringkasan kuota Alert Autopilot akun
+	Max       int64                 `json:"max,omitempty"`       // Maks semua alert (termasuk alert chart)
+}
+
+// MeAlertsDataAutopilot is generated from the OpenAPI schema.
+type MeAlertsDataAutopilot struct {
+	Active         int64 `json:"active,omitempty"`         // Jumlah Alert Autopilot yang aktif
+	CostTokens     int64 `json:"costTokens,omitempty"`     // Token Play yang dipotong per notifikasi terpicu
+	Max            int64 `json:"max,omitempty"`            // Maks Alert Autopilot aktif
+	MaxExpiresDays int64 `json:"maxExpiresDays,omitempty"` // Umur maksimal alert (hari)
+}
+
+// PostMeAlertsData is generated from the OpenAPI schema.
+type PostMeAlertsData struct {
+	ID          string `json:"id,omitempty"`          // ID
+	Symbol      string `json:"symbol,omitempty"`      // Kode saham BEI (4 huruf)
+	Kind        string `json:"kind,omitempty"`        // Jenis alert: price, big_trade, close_bars, delta, giveback, foreign_net, broker_net, thesis
+	Condition   string `json:"condition,omitempty"`   // Kondisi pemicu, mis. crossing_down, greater, flip
+	Price       int64  `json:"price,omitempty"`       // Harga (Rp)
+	Trigger     string `json:"trigger,omitempty"`     // once (sekali lalu nonaktif) atau once_day (maks sekali sehari)
+	Active      bool   `json:"active,omitempty"`      // true bila alert masih memantau
+	ExpiresAt   string `json:"expiresAt,omitempty"`   // Waktu alert kedaluwarsa
+	CreatedAt   string `json:"createdAt,omitempty"`   // Waktu dibuat
+	UpdatedAt   string `json:"updatedAt,omitempty"`   // Waktu terakhir diubah
+	Fired       int64  `json:"fired,omitempty"`       // Berapa kali alert sudah terpicu
+	Autopilot   bool   `json:"autopilot,omitempty"`   // true untuk Alert Autopilot (notifikasi memotong 2 token Play)
+	ExpiresDays int64  `json:"expiresDays,omitempty"` // Umur alert dalam hari (maks 30)
+	AcceptCost  bool   `json:"acceptCost,omitempty"`  // Persetujuan biaya 2 token per notifikasi yang terpicu
+}
+
+// PatchMeAlertsIDData is generated from the OpenAPI schema.
+type PatchMeAlertsIDData struct {
+	ID             string `json:"id,omitempty"`             // ID
+	Symbol         string `json:"symbol,omitempty"`         // Kode saham BEI (4 huruf)
+	Kind           string `json:"kind,omitempty"`           // Jenis alert: price, big_trade, close_bars, delta, giveback, foreign_net, broker_net, thesis
+	Condition      string `json:"condition,omitempty"`      // Kondisi pemicu, mis. crossing_down, greater, flip
+	Price          int64  `json:"price,omitempty"`          // Harga (Rp)
+	Trigger        string `json:"trigger,omitempty"`        // once (sekali lalu nonaktif) atau once_day (maks sekali sehari)
+	Active         bool   `json:"active,omitempty"`         // true bila alert masih memantau
+	ExpiresAt      string `json:"expiresAt,omitempty"`      // Waktu alert kedaluwarsa
+	CreatedAt      string `json:"createdAt,omitempty"`      // Waktu dibuat
+	UpdatedAt      string `json:"updatedAt,omitempty"`      // Waktu terakhir diubah
+	Fired          int64  `json:"fired,omitempty"`          // Berapa kali alert sudah terpicu
+	Autopilot      bool   `json:"autopilot,omitempty"`      // true untuk Alert Autopilot (notifikasi memotong 2 token Play)
+	ExpiresDays    int64  `json:"expiresDays,omitempty"`    // Umur alert dalam hari (maks 30)
+	InactiveReason string `json:"inactiveReason,omitempty"` // Alasan alert tidak aktif, mis. paused, expired
+}
+
+// MeNotificationsData is generated from the OpenAPI schema.
+type MeNotificationsData struct {
+	Items  []MeNotificationsDataItemsItem `json:"items,omitempty"`  // Notifikasi: id, title, body, read, created_at
+	Unread int64                          `json:"unread,omitempty"` // Jumlah belum dibaca
+}
+
+// MeNotificationsDataItemsItem is generated from the OpenAPI schema.
+type MeNotificationsDataItemsItem struct {
+	ID        string `json:"id,omitempty"`        // ID
+	Type      string `json:"type,omitempty"`      // Jenis
+	Title     string `json:"title,omitempty"`     // Judul notifikasi
+	Body      string `json:"body,omitempty"`      // Isi notifikasi
+	URL       string `json:"url,omitempty"`       // Halaman tujuan di web
+	CreatedAt string `json:"createdAt,omitempty"` // Waktu notifikasi
+	Read      bool   `json:"read,omitempty"`      // Sudah dibaca
+}
+
+// MeNotificationsReadData is generated from the OpenAPI schema.
+type MeNotificationsReadData struct {
+	Ok bool `json:"ok,omitempty"` // true bila notifikasi sudah ditandai
+}
+
+// MeEpisodesData is generated from the OpenAPI schema.
+type MeEpisodesData struct {
+	EpisodeID       string                   `json:"episodeId,omitempty"`       // ID soal untuk reveal
+	Mode            string                   `json:"mode,omitempty"`            // Mode kuis: chart_cut, breakout, red_flag, blind
+	Difficulty      string                   `json:"difficulty,omitempty"`      // Tingkat: easy, medium, hard
+	Symbol          string                   `json:"symbol,omitempty"`          // Kode saham BEI (4 huruf)
+	Cutoff          string                   `json:"cutoff,omitempty"`          // Tanggal terakhir yang ditampilkan (jawaban setelahnya)
+	HorizonSessions int64                    `json:"horizonSessions,omitempty"` // Jumlah sesi setelah cutoff yang dinilai
+	FlatBandPct     float64                  `json:"flatBandPct,omitempty"`     // Batas % pergerakan yang dianggap datar
+	Bars            []MeEpisodesDataBarsItem `json:"bars,omitempty"`            // Data chart sampai cutoff
+	Question        string                   `json:"question,omitempty"`        // Pertanyaan kuis
+	Choices         []string                 `json:"choices,omitempty"`         // Pilihan jawaban
+	Note            string                   `json:"note,omitempty"`            // Catatan
+}
+
+// MeEpisodesDataBarsItem is generated from the OpenAPI schema.
+type MeEpisodesDataBarsItem struct {
+	Date       string `json:"date,omitempty"`       // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Open       int64  `json:"open,omitempty"`       // Harga pembukaan (Rp)
+	High       int64  `json:"high,omitempty"`       // Harga tertinggi (Rp)
+	Low        int64  `json:"low,omitempty"`        // Harga terendah (Rp)
+	Close      int64  `json:"close,omitempty"`      // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
+	Volume     int64  `json:"volume,omitempty"`     // Volume transaksi (lembar)
+	Value      int64  `json:"value,omitempty"`      // Nilai transaksi (Rp)
+	Frequency  int64  `json:"frequency,omitempty"`  // Frekuensi transaksi hari itu
+	ForeignNet int64  `json:"foreignNet,omitempty"` // Net asing hari itu (Rp)
+}
+
+// MeEpisodesIDRevealData is generated from the OpenAPI schema.
+type MeEpisodesIDRevealData struct {
+	EpisodeID       string                             `json:"episodeId,omitempty"`       // ID soal
+	Mode            string                             `json:"mode,omitempty"`            // Mode kuis
+	Symbol          string                             `json:"symbol,omitempty"`          // Kode saham BEI (4 huruf)
+	CutoffDate      string                             `json:"cutoffDate,omitempty"`      // Tanggal cutoff
+	Choice          string                             `json:"choice,omitempty"`          // Jawaban yang dikirim
+	Reason          string                             `json:"reason,omitempty"`          // Alasan yang dikirim
+	AlreadyRevealed bool                               `json:"alreadyRevealed,omitempty"` // true bila soal ini sudah pernah dijawab
+	Result          MeEpisodesIDRevealDataResult       `json:"result,omitempty"`          // Penilaian jawaban
+	Future          []MeEpisodesIDRevealDataFutureItem `json:"future,omitempty"`          // Bar setelah cutoff
+}
+
+// MeEpisodesIDRevealDataResult is generated from the OpenAPI schema.
+type MeEpisodesIDRevealDataResult struct {
+	Outcome        string                              `json:"outcome,omitempty"`        // Arah sebenarnya: naik, turun, datar
+	ReturnPct      float64                             `json:"returnPct,omitempty"`      // Return dari cutoff sampai akhir horizon (%)
+	MaxUpPct       float64                             `json:"maxUpPct,omitempty"`       // Kenaikan tertinggi dalam horizon (%)
+	MaxDownPct     float64                             `json:"maxDownPct,omitempty"`     // Penurunan terdalam dalam horizon (%)
+	OutcomeCorrect bool                                `json:"outcomeCorrect,omitempty"` // Jawaban sesuai hasil
+	Process        MeEpisodesIDRevealDataResultProcess `json:"process,omitempty"`        // Penilaian proses (apakah jawaban selaras dengan bukti di data)
+	Verdict        string                              `json:"verdict,omitempty"`        // Kesimpulan singkat
+}
+
+// MeEpisodesIDRevealDataResultProcess is generated from the OpenAPI schema.
+type MeEpisodesIDRevealDataResultProcess struct {
+	Score               float64                                     `json:"score,omitempty"`               // Skor proses 0–100
+	AlignedWithEvidence bool                                        `json:"alignedWithEvidence,omitempty"` // Jawaban selaras dengan bukti
+	Evidence            MeEpisodesIDRevealDataResultProcessEvidence `json:"evidence,omitempty"`            // Bukti di data sampai cutoff
+	Notes               []string                                    `json:"notes,omitempty"`               // Catatan penilaian
+}
+
+// MeEpisodesIDRevealDataResultProcessEvidence is generated from the OpenAPI schema.
+type MeEpisodesIDRevealDataResultProcessEvidence struct {
+	TrendVsMa20Pct float64 `json:"trendVsMa20Pct,omitempty"` // Jarak harga ke MA20 (%)
+	Momentum5Pct   float64 `json:"momentum5Pct,omitempty"`   // Perubahan 5 sesi (%)
+	ForeignNet5    int64   `json:"foreignNet5,omitempty"`    // Net asing 5 sesi (Rp)
+	ValueRatio     float64 `json:"valueRatio,omitempty"`     // Nilai transaksi dibanding rata-rata
+	Bias           string  `json:"bias,omitempty"`           // Arah yang didukung bukti
+}
+
+// MeEpisodesIDRevealDataFutureItem is generated from the OpenAPI schema.
+type MeEpisodesIDRevealDataFutureItem struct {
+	Date       string `json:"date,omitempty"`       // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Open       int64  `json:"open,omitempty"`       // Harga pembukaan (Rp)
+	High       int64  `json:"high,omitempty"`       // Harga tertinggi (Rp)
+	Low        int64  `json:"low,omitempty"`        // Harga terendah (Rp)
+	Close      int64  `json:"close,omitempty"`      // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
+	Volume     int64  `json:"volume,omitempty"`     // Volume transaksi (lembar)
+	Value      int64  `json:"value,omitempty"`      // Nilai transaksi (Rp)
+	Frequency  int64  `json:"frequency,omitempty"`  // Frekuensi transaksi hari itu
+	ForeignNet int64  `json:"foreignNet,omitempty"` // Net asing hari itu (Rp)
+}
+
+// MeJournalPathData is generated from the OpenAPI schema.
+type MeJournalPathData struct {
+	Items []string `json:"items,omitempty"` // Entri jurnal sesuai sumber yang diminta
+}
+
+// PostMeJournalPathData is generated from the OpenAPI schema.
+type PostMeJournalPathData struct {
+	ID        string                      `json:"id,omitempty"`        // ID
+	Folder    string                      `json:"folder,omitempty"`    // Folder catatan; tesis selalu di folder Tesis
+	Title     string                      `json:"title,omitempty"`     // Judul
+	Body      string                      `json:"body,omitempty"`      // Isi catatan
+	Favorite  bool                        `json:"favorite,omitempty"`  // Ditandai favorit
+	Trashed   bool                        `json:"trashed,omitempty"`   // true bila sudah dihapus (masuk sampah)
+	Files     any                         `json:"files,omitempty"`     // Lampiran; tidak bisa diunggah lewat API (null)
+	Kind      string                      `json:"kind,omitempty"`      // Jenis entri, mis. thesis atau note
+	Thesis    PostMeJournalPathDataThesis `json:"thesis,omitempty"`    // Data tesis: saham, alasan, kondisi invalidasi, status
+	Version   int64                       `json:"version,omitempty"`   // Versi entri; kirim nilai terakhir saat mengubah agar tidak menimpa perubahan lain
+	CreatedAt string                      `json:"createdAt,omitempty"` // Waktu dibuat
+	UpdatedAt string                      `json:"updatedAt,omitempty"` // Waktu terakhir diubah
+}
+
+// PostMeJournalPathDataThesis is generated from the OpenAPI schema.
+type PostMeJournalPathDataThesis struct {
+	Symbol       string `json:"symbol,omitempty"`       // Kode saham BEI (4 huruf)
+	Reason       string `json:"reason,omitempty"`       // Alasan / isi tesis
+	Invalidation any    `json:"invalidation,omitempty"` // Kondisi invalidasi terstruktur (kind, op, value, broker, note); null bila kosong
+	Status       string `json:"status,omitempty"`       // Status
+}
+
+// PutMeJournalPathData is generated from the OpenAPI schema.
+type PutMeJournalPathData struct {
+	ID        string                     `json:"id,omitempty"`        // ID
+	Folder    string                     `json:"folder,omitempty"`    // Folder catatan; tesis selalu di folder Tesis
+	Title     string                     `json:"title,omitempty"`     // Judul
+	Body      string                     `json:"body,omitempty"`      // Isi catatan
+	Favorite  bool                       `json:"favorite,omitempty"`  // Ditandai favorit
+	Trashed   bool                       `json:"trashed,omitempty"`   // true bila sudah dihapus (masuk sampah)
+	Files     any                        `json:"files,omitempty"`     // Lampiran; tidak bisa diunggah lewat API (null)
+	Kind      string                     `json:"kind,omitempty"`      // Jenis entri, mis. thesis atau note
+	Thesis    PutMeJournalPathDataThesis `json:"thesis,omitempty"`    // Data tesis: saham, alasan, kondisi invalidasi, status
+	Version   int64                      `json:"version,omitempty"`   // Versi entri; kirim nilai terakhir saat mengubah agar tidak menimpa perubahan lain
+	CreatedAt string                     `json:"createdAt,omitempty"` // Waktu dibuat
+	UpdatedAt string                     `json:"updatedAt,omitempty"` // Waktu terakhir diubah
+}
+
+// PutMeJournalPathDataThesis is generated from the OpenAPI schema.
+type PutMeJournalPathDataThesis struct {
+	Symbol       string `json:"symbol,omitempty"`       // Kode saham BEI (4 huruf)
+	Reason       string `json:"reason,omitempty"`       // Alasan / isi tesis
+	Invalidation any    `json:"invalidation,omitempty"` // Kondisi invalidasi terstruktur (kind, op, value, broker, note); null bila kosong
+	Status       string `json:"status,omitempty"`       // Status
+}
+
+// DeleteMeJournalPathData is generated from the OpenAPI schema.
+type DeleteMeJournalPathData struct {
+	Deleted bool `json:"deleted,omitempty"` // true bila terhapus
+}
+
+// GuideData is generated from the OpenAPI schema.
+type GuideData struct {
+	Guides []GuideDataGuidesItem `json:"guides,omitempty"` // Daftar panduan (tanpa feature)
+	Locale string                `json:"locale,omitempty"` // Bahasa panduan yang dikembalikan
+}
+
+// GuideDataGuidesItem is generated from the OpenAPI schema.
+type GuideDataGuidesItem struct {
+	ID       string `json:"id,omitempty"`       // ID
+	Title    string `json:"title,omitempty"`    // Judul panduan
+	Category string `json:"category,omitempty"` // Kelompok menu fitur
+	Summary  string `json:"summary,omitempty"`  // Ringkasan singkat
+	Tiers    any    `json:"tiers,omitempty"`    // Paket yang bisa membuka fitur ini
+	URL      string `json:"url,omitempty"`      // Tautan panduan lengkap di Help Center
+}
+
 // ReferenceStocksDataItem is generated from the OpenAPI schema.
 type ReferenceStocksDataItem struct {
 	ChangePct float64 `json:"change_pct,omitempty"` // Perubahan harga terakhir terhadap penutupan sebelumnya (%)
@@ -97,6 +326,22 @@ type ReferenceIndicesDataItem struct {
 type ReferenceSectorsDataItem struct {
 	Sector     string   `json:"sector,omitempty"`      // Sektor
 	SubSectors []string `json:"sub_sectors,omitempty"` // Sub-sektor dalam sektor ini, urut abjad
+}
+
+// ReferenceExtremeResultsData is generated from the OpenAPI schema.
+type ReferenceExtremeResultsData struct {
+	Days  []ReferenceExtremeResultsDataDaysItem `json:"days,omitempty"`  // Tanggal dan hasil ekstrem per hari
+	Month int64                                 `json:"month,omitempty"` // Bulan
+	Year  int64                                 `json:"year,omitempty"`  // Tahun
+}
+
+// ReferenceExtremeResultsDataDaysItem is generated from the OpenAPI schema.
+type ReferenceExtremeResultsDataDaysItem struct {
+	Date      string   `json:"date,omitempty"`      // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Day       int64    `json:"day,omitempty"`       // Tanggal (1–31)
+	Weekday   string   `json:"weekday,omitempty"`   // Nama hari dalam bahasa Inggris, mis. Tuesday
+	IsWeekend bool     `json:"isWeekend,omitempty"` // Akhir pekan
+	Symbols   []string `json:"symbols,omitempty"`   // Saham dengan hasil ekstrem hari itu
 }
 
 // ReferenceCalendarDataItem is generated from the OpenAPI schema.
@@ -356,7 +601,7 @@ type MarketActionDataBarsItem struct {
 	Breadth       int64   `json:"breadth,omitempty"`        // up − down pada menit terakhir bar
 	Down          int64   `json:"down,omitempty"`           // Jumlah saham turun pada menit terakhir bar
 	IHSG          float64 `json:"ihsg,omitempty"`           // Level IHSG pada menit terakhir bar (poin)
-	Time          string  `json:"time,omitempty"`           // Awal bar, ISO 8601 WIB
+	Time          string  `json:"time,omitempty"`           // Awal bar (bukan akhir), ISO 8601 WIB. Bar 1m 11:59 mencakup 11:59:00–11:59:59; nilai bar diambil dari menit terakhirnya
 	Unchanged     int64   `json:"unchanged,omitempty"`      // Jumlah saham tidak berubah pada menit terakhir bar
 	Up            int64   `json:"up,omitempty"`             // Jumlah saham naik pada menit terakhir bar
 }
@@ -595,12 +840,12 @@ type StocksSymbolQuoteData struct {
 	BoardType     string   `json:"board_type,omitempty"`      // Papan untuk batas auto reject: regular atau watch_call (Papan Pemantauan Khusus); null untuk kode non-saham biasa
 	Change        int64    `json:"change,omitempty"`          // Selisih harga terhadap prev (Rp)
 	ChangePct     float64  `json:"change_pct,omitempty"`      // Perubahan harga terhadap prev (%)
-	Close         int64    `json:"close,omitempty"`           // Harga penutupan; saat sesi berjalan = harga terakhir (Rp), papan reguler
+	Close         int64    `json:"close,omitempty"`           // Harga penutupan dari ringkasan harian papan reguler (Rp); saat sesi berjalan bisa sesaat berbeda dari last
 	Code          string   `json:"code,omitempty"`            // Kode saham BEI (4 huruf), kecuali disebut lain
 	Date          string   `json:"date,omitempty"`            // Tanggal sesi data harian terakhir papan reguler, WIB (YYYY-MM-DD)
 	Freq          int64    `json:"freq,omitempty"`            // Frekuensi: jumlah transaksi (kali)
 	High          int64    `json:"high,omitempty"`            // Harga tertinggi (Rp)
-	Last          int64    `json:"last,omitempty"`            // Harga terakhir; sama dengan close (Rp)
+	Last          int64    `json:"last,omitempty"`            // Harga transaksi terakhir papan reguler (Rp), dari transaksi yang sama dengan last_trade_time dan last_trade_seq; change, change_pct, at_ara dan at_arb dihitung dari harga ini. Sama dengan close bila belum ada transaksi tersimpan
 	LastTradeSeq  int64    `json:"last_trade_seq,omitempty"`  // Nomor urut transaksi terakhir itu dalam sesi (sama dengan seq di /stocks/{symbol}/trades dan WebSocket trades); naik bila ada transaksi baru
 	LastTradeTime string   `json:"last_trade_time,omitempty"` // Jam transaksi terakhir di pasar reguler pada tanggal date, sesuai jam transaksi dari bursa (WIB, presisi detik); null bila belum ada transaksi
 	Low           int64    `json:"low,omitempty"`             // Harga terendah (Rp)
@@ -1124,6 +1369,58 @@ type BrokersCodeQuadrantDataSymbolsItem struct {
 	Symbol      string  `json:"symbol,omitempty"`       // Kode saham BEI (4 huruf)
 }
 
+// ScreenerBrokersData is generated from the OpenAPI schema.
+type ScreenerBrokersData struct {
+	BrokerGroups []ScreenerBrokersDataBrokerGroupsItem `json:"brokerGroups,omitempty"` // Kelompok broker yang dipakai filter
+	EndDate      string                                `json:"endDate,omitempty"`      // Akhir rentang
+	Limit        int64                                 `json:"limit,omitempty"`        // Baris per halaman
+	MinAvgValue  float64                               `json:"minAvgValue,omitempty"`  // Filter nilai rata-rata minimum (Rp)
+	Page         int64                                 `json:"page,omitempty"`         // Halaman
+	Results      []ScreenerBrokersDataResultsItem      `json:"results,omitempty"`      // Saham hasil screener
+	StartDate    string                                `json:"startDate,omitempty"`    // Awal rentang
+	Total        int64                                 `json:"total,omitempty"`        // Total
+	TotalPages   int64                                 `json:"totalPages,omitempty"`   // Jumlah halaman
+}
+
+// ScreenerBrokersDataBrokerGroupsItem is generated from the OpenAPI schema.
+type ScreenerBrokersDataBrokerGroupsItem struct {
+	Category string   `json:"category,omitempty"` // Nama kelompok, mis. SHARK, RETAIL
+	Brokers  []string `json:"brokers,omitempty"`  // Kode broker dalam kelompok
+}
+
+// ScreenerBrokersDataResultsItem is generated from the OpenAPI schema.
+type ScreenerBrokersDataResultsItem struct {
+	Symbol                  string                                      `json:"symbol,omitempty"`                  // Kode saham BEI (4 huruf)
+	StartDate               string                                      `json:"startDate,omitempty"`               // Awal rentang
+	EndDate                 string                                      `json:"endDate,omitempty"`                 // Akhir rentang
+	DaysCount               int64                                       `json:"daysCount,omitempty"`               // Jumlah hari bursa dalam rentang
+	Status                  string                                      `json:"status,omitempty"`                  // Status
+	Brokers                 []ScreenerBrokersDataResultsItemBrokersItem `json:"brokers,omitempty"`                 // Broker teratas saham ini
+	BestBroker              string                                      `json:"bestBroker,omitempty"`              // Broker dengan akumulasi terbesar
+	BestBrokerLastValue     int64                                       `json:"bestBrokerLastValue,omitempty"`     // Net hari terakhir broker teratas (Rp)
+	BestBrokerAvgValue      float64                                     `json:"bestBrokerAvgValue,omitempty"`      // Net rata-rata broker teratas (Rp)
+	BestBrokerRelativeValue float64                                     `json:"bestBrokerRelativeValue,omitempty"` // Hari terakhir dibanding rata-rata, broker teratas
+	IsBestBrokerForeign     bool                                        `json:"isBestBrokerForeign,omitempty"`     // Broker teratas adalah broker asing
+	TotalSumBuyValue        int64                                       `json:"totalSumBuyValue,omitempty"`        // Total beli semua broker (Rp)
+	TotalSumSellValue       int64                                       `json:"totalSumSellValue,omitempty"`       // Total jual semua broker (Rp)
+	TotalDiffValue          int64                                       `json:"totalDiffValue,omitempty"`          // Total beli dikurangi jual (Rp)
+}
+
+// ScreenerBrokersDataResultsItemBrokersItem is generated from the OpenAPI schema.
+type ScreenerBrokersDataResultsItemBrokersItem struct {
+	BrokerCode    string  `json:"brokerCode,omitempty"`    // Kode broker
+	LastValue     int64   `json:"lastValue,omitempty"`     // Net nilai hari terakhir (Rp)
+	AvgValue      float64 `json:"avgValue,omitempty"`      // Net nilai rata-rata harian (Rp)
+	RelativeValue float64 `json:"relativeValue,omitempty"` // Hari terakhir dibanding rata-rata
+	SumBuyValue   int64   `json:"sumBuyValue,omitempty"`   // Total nilai beli (Rp)
+	SumSellValue  int64   `json:"sumSellValue,omitempty"`  // Total nilai jual (Rp)
+	DiffValue     int64   `json:"diffValue,omitempty"`     // Beli dikurangi jual (Rp)
+	SellBuyRatio  float64 `json:"sellBuyRatio,omitempty"`  // Rasio jual terhadap beli
+	AvgBuyValue   float64 `json:"avgBuyValue,omitempty"`   // Rata-rata nilai beli harian (Rp)
+	AvgSellValue  float64 `json:"avgSellValue,omitempty"`  // Rata-rata nilai jual harian (Rp)
+	DaysCount     int64   `json:"daysCount,omitempty"`     // Hari broker aktif di saham ini
+}
+
 // RadarMarketDataItem is generated from the OpenAPI schema.
 type RadarMarketDataItem struct {
 	AggressionRatio float64 `json:"aggression_ratio,omitempty"` // Rasio agresi: delta_value ÷ turnover, dibulatkan 2 desimal (−1 s.d. 1); positif = dominan HAKA, 0 bila turnover 0
@@ -1320,6 +1617,192 @@ func (p *MeWatchlistParams) values() url.Values {
 	return v
 }
 
+// PostMeWatchlistParams are the query parameters of POST /me/watchlist.
+type PostMeWatchlistParams struct {
+}
+
+func (p *PostMeWatchlistParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// MeAlertsParams are the query parameters of GET /me/alerts.
+type MeAlertsParams struct {
+	Scope  string `query:"scope"`  // autopilot = alert Autopilot; all = termasuk alert chart (autopilot|all)
+	Symbol string `query:"symbol"` // Filter kode saham
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+}
+
+func (p *MeAlertsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	setString(v, "scope", p.Scope)
+	setString(v, "symbol", p.Symbol)
+	setString(v, "fields", p.Fields)
+	return v
+}
+
+// PostMeAlertsParams are the query parameters of POST /me/alerts.
+type PostMeAlertsParams struct {
+}
+
+func (p *PostMeAlertsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// PatchMeAlertsIDParams are the query parameters of PATCH /me/alerts/{id}.
+type PatchMeAlertsIDParams struct {
+}
+
+func (p *PatchMeAlertsIDParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// DeleteMeAlertsIDParams are the query parameters of DELETE /me/alerts/{id}.
+type DeleteMeAlertsIDParams struct {
+}
+
+func (p *DeleteMeAlertsIDParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// MeNotificationsParams are the query parameters of GET /me/notifications.
+type MeNotificationsParams struct {
+	Limit      *int64 `query:"limit"`      // Jumlah notifikasi
+	UnreadOnly *bool  `query:"unreadOnly"` // Hanya yang belum dibaca
+	Fields     string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
+}
+
+func (p *MeNotificationsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	setInt(v, "limit", p.Limit)
+	setBool(v, "unreadOnly", p.UnreadOnly)
+	setString(v, "fields", p.Fields)
+	return v
+}
+
+// MeNotificationsReadParams are the query parameters of POST /me/notifications/read.
+type MeNotificationsReadParams struct {
+}
+
+func (p *MeNotificationsReadParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// MeEpisodesParams are the query parameters of POST /me/episodes.
+type MeEpisodesParams struct {
+}
+
+func (p *MeEpisodesParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// MeEpisodesIDRevealParams are the query parameters of POST /me/episodes/{id}/reveal.
+type MeEpisodesIDRevealParams struct {
+}
+
+func (p *MeEpisodesIDRevealParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// MeJournalPathParams are the query parameters of GET /me/journal/{path}.
+type MeJournalPathParams struct {
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+}
+
+func (p *MeJournalPathParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	setString(v, "fields", p.Fields)
+	return v
+}
+
+// PostMeJournalPathParams are the query parameters of POST /me/journal/{path}.
+type PostMeJournalPathParams struct {
+}
+
+func (p *PostMeJournalPathParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// PutMeJournalPathParams are the query parameters of PUT /me/journal/{path}.
+type PutMeJournalPathParams struct {
+}
+
+func (p *PutMeJournalPathParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// DeleteMeJournalPathParams are the query parameters of DELETE /me/journal/{path}.
+type DeleteMeJournalPathParams struct {
+}
+
+func (p *DeleteMeJournalPathParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	return v
+}
+
+// GuideParams are the query parameters of GET /guide.
+type GuideParams struct {
+	Feature string `query:"feature"` // ID panduan; kosong = daftar
+	Locale  string `query:"locale"`  // Bahasa (id|en|zh-hk|zh-cn|ko|ja)
+}
+
+func (p *GuideParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	setString(v, "feature", p.Feature)
+	setString(v, "locale", p.Locale)
+	return v
+}
+
 // ReferenceStocksParams are the query parameters of GET /reference/stocks.
 type ReferenceStocksParams struct {
 	Search    string `query:"search"`     // Cari kode/nama
@@ -1386,6 +1869,24 @@ func (p *ReferenceSectorsParams) values() url.Values {
 	if p == nil {
 		return v
 	}
+	setString(v, "fields", p.Fields)
+	return v
+}
+
+// ReferenceExtremeResultsParams are the query parameters of GET /reference/extreme-results.
+type ReferenceExtremeResultsParams struct {
+	Year   *int64 `query:"year"`   // Tahun; default tahun ini
+	Month  *int64 `query:"month"`  // Bulan 1-12; default bulan ini
+	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+}
+
+func (p *ReferenceExtremeResultsParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	setInt(v, "year", p.Year)
+	setInt(v, "month", p.Month)
 	setString(v, "fields", p.Fields)
 	return v
 }
@@ -2596,6 +3097,38 @@ func (p *BrokersCodeQuadrantParams) values() url.Values {
 	return v
 }
 
+// ScreenerBrokersParams are the query parameters of GET /screener/brokers.
+type ScreenerBrokersParams struct {
+	From           string   `query:"from"`            // Required. Awal rentang (YYYY-MM-DD)
+	To             string   `query:"to"`              // Required. Akhir rentang (YYYY-MM-DD); maks 92 hari dari from
+	Broker         string   `query:"broker"`          // Filter kode broker
+	Sort           string   `query:"sort"`            // Kolom urutan
+	Order          string   `query:"order"`           // Arah urutan (asc|desc)
+	MinAvgValue    *float64 `query:"min_avg_value"`   // Nilai transaksi rata-rata harian minimum (Rp)
+	AllInstruments *bool    `query:"all_instruments"` // true = ikut warrant/right/ETF; default hanya saham
+	Page           *int64   `query:"page"`            // Halaman
+	Limit          *int64   `query:"limit"`           // Baris per halaman
+	Fields         string   `query:"fields"`          // Kolom yang dikembalikan, dipisah koma. Default: semua
+}
+
+func (p *ScreenerBrokersParams) values() url.Values {
+	v := url.Values{}
+	if p == nil {
+		return v
+	}
+	setString(v, "from", p.From)
+	setString(v, "to", p.To)
+	setString(v, "broker", p.Broker)
+	setString(v, "sort", p.Sort)
+	setString(v, "order", p.Order)
+	setFloat(v, "min_avg_value", p.MinAvgValue)
+	setBool(v, "all_instruments", p.AllInstruments)
+	setInt(v, "page", p.Page)
+	setInt(v, "limit", p.Limit)
+	setString(v, "fields", p.Fields)
+	return v
+}
+
 // RadarMarketParams are the query parameters of GET /radar/market.
 type RadarMarketParams struct {
 	Date         string   `query:"date"`           // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
@@ -2773,7 +3306,7 @@ func (s *AccountService) Balance(ctx context.Context, params *AccountBalancePara
 	return do[AccountBalanceData](s.c, ctx, "GET", "/account/balance", params.values(), nil, opts...)
 }
 
-// Usage calls GET /account/usage — Riwayat pemakaian per request
+// Usage calls GET /account/usage — Riwayat pemakaian per request, termasuk request gratis seperti POST /quota/estimate (kredit 0)
 //
 // **Kredit:** 0 kredit (tetap kena rate limit)
 func (s *AccountService) Usage(ctx context.Context, params *AccountUsageParams, opts ...RequestOption) (*Response[[]AccountUsageDataItem], error) {
@@ -2788,7 +3321,7 @@ func (s *AccountService) UsageIter(ctx context.Context, params *AccountUsagePara
 // QuotaService groups the endpoints under /quota.
 type QuotaService struct{ c *Client }
 
-// Estimate calls POST /quota/estimate — Perkiraan biaya sebelum menarik data
+// Estimate calls POST /quota/estimate — Perkiraan biaya sebelum menarik data. Gratis, tetap tercatat di /account/usage dan Console > Pemakaian dengan kredit 0
 //
 // **Kredit:** 0 kredit (tetap kena rate limit)
 func (s *QuotaService) Estimate(ctx context.Context, body QuotaEstimateRequest, params *QuotaEstimateParams, opts ...RequestOption) (*Response[QuotaEstimateData], error) {
@@ -2805,6 +3338,149 @@ type MeService struct{ c *Client }
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MeService) Watchlist(ctx context.Context, params *MeWatchlistParams, opts ...RequestOption) (*Response[MeWatchlistData], error) {
 	return do[MeWatchlistData](s.c, ctx, "GET", "/me/watchlist", params.values(), nil, opts...)
+}
+
+// UpdateWatchlist calls POST /me/watchlist — Tambah atau hapus saham di Watchlist
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) UpdateWatchlist(ctx context.Context, body any, params *PostMeWatchlistParams, opts ...RequestOption) (*Response[[]any], error) {
+	return do[[]any](s.c, ctx, "POST", "/me/watchlist", params.values(), body, opts...)
+}
+
+// Alerts calls GET /me/alerts — Daftar Alert Autopilot
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) Alerts(ctx context.Context, params *MeAlertsParams, opts ...RequestOption) (*Response[MeAlertsData], error) {
+	return do[MeAlertsData](s.c, ctx, "GET", "/me/alerts", params.values(), nil, opts...)
+}
+
+// CreateAlert calls POST /me/alerts — Buat Alert Autopilot
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Setiap notifikasi yang terpicu memotong 2 token Play (bukan Kredit); `acceptCost: true` wajib. Maks 5 alert aktif.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) CreateAlert(ctx context.Context, body any, params *PostMeAlertsParams, opts ...RequestOption) (*Response[PostMeAlertsData], error) {
+	return do[PostMeAlertsData](s.c, ctx, "POST", "/me/alerts", params.values(), body, opts...)
+}
+
+// UpdateAlert calls PATCH /me/alerts/{id} — Ubah, jeda, atau aktifkan lagi Alert Autopilot
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. `resume` wajib `acceptCost: true`.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) UpdateAlert(ctx context.Context, id string, body any, params *PatchMeAlertsIDParams, opts ...RequestOption) (*Response[PatchMeAlertsIDData], error) {
+	return do[PatchMeAlertsIDData](s.c, ctx, "PATCH", "/me/alerts/"+url.PathEscape(id), params.values(), body, opts...)
+}
+
+// DeleteAlert calls DELETE /me/alerts/{id} — Hapus Alert Autopilot
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) DeleteAlert(ctx context.Context, id string, params *DeleteMeAlertsIDParams, opts ...RequestOption) (*Response[map[string]any], error) {
+	return do[map[string]any](s.c, ctx, "DELETE", "/me/alerts/"+url.PathEscape(id), params.values(), nil, opts...)
+}
+
+// Notifications calls GET /me/notifications — Notifikasi akun (alert terpicu, pengumuman)
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) Notifications(ctx context.Context, params *MeNotificationsParams, opts ...RequestOption) (*Response[MeNotificationsData], error) {
+	return do[MeNotificationsData](s.c, ctx, "GET", "/me/notifications", params.values(), nil, opts...)
+}
+
+// MarkNotificationsRead calls POST /me/notifications/read — Tandai notifikasi sudah dibaca
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) MarkNotificationsRead(ctx context.Context, body any, params *MeNotificationsReadParams, opts ...RequestOption) (*Response[MeNotificationsReadData], error) {
+	return do[MeNotificationsReadData](s.c, ctx, "POST", "/me/notifications/read", params.values(), body, opts...)
+}
+
+// CreateEpisode calls POST /me/episodes — Ambil soal kuis chart (episode)
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Mode: chart_cut, breakout, red_flag, blind.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) CreateEpisode(ctx context.Context, body any, params *MeEpisodesParams, opts ...RequestOption) (*Response[MeEpisodesData], error) {
+	return do[MeEpisodesData](s.c, ctx, "POST", "/me/episodes", params.values(), body, opts...)
+}
+
+// RevealEpisode calls POST /me/episodes/{id}/reveal — Jawab kuis chart dan lihat hasilnya
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) RevealEpisode(ctx context.Context, id string, body any, params *MeEpisodesIDRevealParams, opts ...RequestOption) (*Response[MeEpisodesIDRevealData], error) {
+	return do[MeEpisodesIDRevealData](s.c, ctx, "POST", "/me/episodes/"+url.PathEscape(id)+"/reveal", params.values(), body, opts...)
+}
+
+// Journal calls GET /me/journal/{path} — Baca Jurnal: akun trading, transaksi, ringkasan, harian, catatan, playbook, review, tesis, profil
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Unggah/impor dan scan strategi hanya di web.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) Journal(ctx context.Context, path string, params *MeJournalPathParams, opts ...RequestOption) (*Response[MeJournalPathData], error) {
+	pathSeg, err := wildcardPath(path)
+	if err != nil {
+		return nil, err
+	}
+	return do[MeJournalPathData](s.c, ctx, "GET", "/me/journal/"+pathSeg, params.values(), nil, opts...)
+}
+
+// CreateJournal calls POST /me/journal/{path} — Buat entri Jurnal (akun, transaksi, catatan, playbook, tesis)
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) CreateJournal(ctx context.Context, path string, body any, params *PostMeJournalPathParams, opts ...RequestOption) (*Response[PostMeJournalPathData], error) {
+	pathSeg, err := wildcardPath(path)
+	if err != nil {
+		return nil, err
+	}
+	return do[PostMeJournalPathData](s.c, ctx, "POST", "/me/journal/"+pathSeg, params.values(), body, opts...)
+}
+
+// UpdateJournal calls PUT /me/journal/{path} — Ubah entri Jurnal (kirim version terakhir)
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) UpdateJournal(ctx context.Context, path string, body any, params *PutMeJournalPathParams, opts ...RequestOption) (*Response[PutMeJournalPathData], error) {
+	pathSeg, err := wildcardPath(path)
+	if err != nil {
+		return nil, err
+	}
+	return do[PutMeJournalPathData](s.c, ctx, "PUT", "/me/journal/"+pathSeg, params.values(), body, opts...)
+}
+
+// DeleteJournal calls DELETE /me/journal/{path} — Hapus entri Jurnal
+//
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *MeService) DeleteJournal(ctx context.Context, path string, params *DeleteMeJournalPathParams, opts ...RequestOption) (*Response[DeleteMeJournalPathData], error) {
+	pathSeg, err := wildcardPath(path)
+	if err != nil {
+		return nil, err
+	}
+	return do[DeleteMeJournalPathData](s.c, ctx, "DELETE", "/me/journal/"+pathSeg, params.values(), nil, opts...)
+}
+
+// GuideService groups the endpoints under /guide.
+type GuideService struct{ c *Client }
+
+// Get calls GET /guide — Panduan fitur PTB (sesuai akses akun)
+//
+// **Kredit:** 0 kredit (tetap kena rate limit)
+func (s *GuideService) Get(ctx context.Context, params *GuideParams, opts ...RequestOption) (*Response[GuideData], error) {
+	return do[GuideData](s.c, ctx, "GET", "/guide", params.values(), nil, opts...)
 }
 
 // ReferenceService groups the endpoints under /reference.
@@ -2841,6 +3517,15 @@ func (s *ReferenceService) Indices(ctx context.Context, params *ReferenceIndices
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *ReferenceService) Sectors(ctx context.Context, params *ReferenceSectorsParams, opts ...RequestOption) (*Response[[]ReferenceSectorsDataItem], error) {
 	return do[[]ReferenceSectorsDataItem](s.c, ctx, "GET", "/reference/sectors", params.values(), nil, opts...)
+}
+
+// ExtremeResults calls GET /reference/extreme-results — Kalender hasil ekstrem (khusus key admin)
+//
+// Hanya untuk key milik akun admin/staf, sama dengan MCP; akun lain ditolak 403.
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *ReferenceService) ExtremeResults(ctx context.Context, params *ReferenceExtremeResultsParams, opts ...RequestOption) (*Response[ReferenceExtremeResultsData], error) {
+	return do[ReferenceExtremeResultsData](s.c, ctx, "GET", "/reference/extreme-results", params.values(), nil, opts...)
 }
 
 // Calendar calls GET /reference/calendar — Kalender hari bursa
@@ -2929,7 +3614,7 @@ func (s *MarketService) Flow(ctx context.Context, params *MarketFlowParams, opts
 
 // Action calls GET /market/action — Market Action: IHSG, breadth, tekanan
 //
-// Level IHSG dan breadth dari bar menit indeks; aggression_pct = (HAKA − HAKI) / (HAKA + HAKI) × 100 per bar (null bila belum ada).
+// Level IHSG dan breadth dari bar menit indeks; aggression_pct = (HAKA − HAKI) / (HAKA + HAKI) × 100 per bar (null bila belum ada). `time` adalah **awal** bar; ihsg/up/down/unchanged/breadth diambil dari menit terakhir di dalam bar. Bar pertama `08:58` adalah hasil pre-opening. Penutupan sesi I = bar terakhir sebelum jeda siang (1m: `11:59` Senin–Kamis, `11:29` Jumat); sesi II mulai `13:30` (Jumat `14:00`).
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MarketService) Action(ctx context.Context, params *MarketActionParams, opts ...RequestOption) (*Response[MarketActionData], error) {
@@ -3348,6 +4033,16 @@ func (s *BrokersService) Quadrant(ctx context.Context, code string, params *Brok
 	return do[BrokersCodeQuadrantData](s.c, ctx, "GET", "/brokers/"+url.PathEscape(code)+"/quadrant", params.values(), nil, opts...)
 }
 
+// ScreenerService groups the endpoints under /screener.
+type ScreenerService struct{ c *Client }
+
+// Brokers calls GET /screener/brokers — Broker Screener (widget Workspace): saham dengan akumulasi/distribusi broker terbesar
+//
+// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+func (s *ScreenerService) Brokers(ctx context.Context, params *ScreenerBrokersParams, opts ...RequestOption) (*Response[ScreenerBrokersData], error) {
+	return do[ScreenerBrokersData](s.c, ctx, "GET", "/screener/brokers", params.values(), nil, opts...)
+}
+
 // RadarService groups the endpoints under /radar.
 type RadarService struct{ c *Client }
 
@@ -3415,11 +4110,13 @@ type services struct {
 	Account   *AccountService
 	Quota     *QuotaService
 	Me        *MeService
+	Guide     *GuideService
 	Reference *ReferenceService
 	Market    *MarketService
 	Indices   *IndicesService
 	Stocks    *StocksService
 	Brokers   *BrokersService
+	Screener  *ScreenerService
 	Radar     *RadarService
 	Rankings  *RankingsService
 	Picks     *PicksService
@@ -3429,11 +4126,13 @@ func (c *Client) initServices() {
 	c.Account = &AccountService{c}
 	c.Quota = &QuotaService{c}
 	c.Me = &MeService{c}
+	c.Guide = &GuideService{c}
 	c.Reference = &ReferenceService{c}
 	c.Market = &MarketService{c}
 	c.Indices = &IndicesService{c}
 	c.Stocks = &StocksService{c}
 	c.Brokers = &BrokersService{c}
+	c.Screener = &ScreenerService{c}
 	c.Radar = &RadarService{c}
 	c.Rankings = &RankingsService{c}
 	c.Picks = &PicksService{c}
@@ -3446,10 +4145,25 @@ var Operations = map[string]string{
 	"GET /account/usage":                        "Account.Usage",
 	"POST /quota/estimate":                      "Quota.Estimate",
 	"GET /me/watchlist":                         "Me.Watchlist",
+	"POST /me/watchlist":                        "Me.UpdateWatchlist",
+	"GET /me/alerts":                            "Me.Alerts",
+	"POST /me/alerts":                           "Me.CreateAlert",
+	"PATCH /me/alerts/{id}":                     "Me.UpdateAlert",
+	"DELETE /me/alerts/{id}":                    "Me.DeleteAlert",
+	"GET /me/notifications":                     "Me.Notifications",
+	"POST /me/notifications/read":               "Me.MarkNotificationsRead",
+	"POST /me/episodes":                         "Me.CreateEpisode",
+	"POST /me/episodes/{id}/reveal":             "Me.RevealEpisode",
+	"GET /me/journal/{path}":                    "Me.Journal",
+	"POST /me/journal/{path}":                   "Me.CreateJournal",
+	"PUT /me/journal/{path}":                    "Me.UpdateJournal",
+	"DELETE /me/journal/{path}":                 "Me.DeleteJournal",
+	"GET /guide":                                "Guide.Get",
 	"GET /reference/stocks":                     "Reference.Stocks",
 	"GET /reference/brokers":                    "Reference.Brokers",
 	"GET /reference/indices":                    "Reference.Indices",
 	"GET /reference/sectors":                    "Reference.Sectors",
+	"GET /reference/extreme-results":            "Reference.ExtremeResults",
 	"GET /reference/calendar":                   "Reference.Calendar",
 	"GET /market/eod":                           "Market.EOD",
 	"GET /market/most-active":                   "Market.MostActive",
@@ -3503,6 +4217,7 @@ var Operations = map[string]string{
 	"GET /brokers/{code}/activity":              "Brokers.Activity",
 	"GET /brokers/{code}/stalker":               "Brokers.Stalker",
 	"GET /brokers/{code}/quadrant":              "Brokers.Quadrant",
+	"GET /screener/brokers":                     "Screener.Brokers",
 	"GET /radar/market":                         "Radar.Market",
 	"GET /radar/anomaly":                        "Radar.Anomaly",
 	"GET /rankings/trade-flow":                  "Rankings.TradeFlow",

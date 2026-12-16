@@ -45,7 +45,23 @@ fmt.Println(*q.Billing.HeaderCharged, *q.Billing.HeaderRemaining) // X-PTB-Credi
 | `GET /compare` | `c.Compare(ctx, &ptb.CompareParams{Symbols: "BBCA,BBRI"})` |
 | `POST /batch` | `c.Batch(ctx, ptb.BatchRequest{...}, nil)` |
 
-70 個操作的對照表在 `ptb.Operations`。可選的數值參數使用指標，例如 `Limit: ptb.Int(500)`。SDK 尚未收錄的端點可用 `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` 呼叫。
+86 個操作的對照表在 `ptb.Operations`。可選的數值參數使用指標，例如 `Limit: ptb.Int(500)`。SDK 尚未收錄的端點可用 `ptb.Do[T](c, ctx, "GET", "/path", url.Values{}, nil)` 呼叫。
+
+### 會員功能
+
+`c.Me.*` 方法讀取及修改 API 密鑰所屬帳戶的資料（Watchlist、Alert Autopilot、通知、圖表測驗、Journal），存取規則與網頁版及 MCP 相同。Prime 已到期且沒有代幣的帳戶在續期前會收到 403；Journal 及測驗只限有效 Prime 會員及員工。每次呼叫 1 Kredit，被拒絕的請求不扣費。每則 Alert Autopilot 通知扣 2 個 Play 代幣，因此建立或恢復時必須傳 `"acceptCost": true`。
+
+```go
+c.Me.UpdateWatchlist(ctx, map[string]any{"action": "add", "symbols": []string{"BBCA", "TLKM"}}, nil)
+c.Me.Alerts(ctx, &ptb.MeAlertsParams{Symbol: "BBCA"})
+c.Me.CreateAlert(ctx, map[string]any{"kind": "price", "symbol": "BBCA", "condition": "crossing_down",
+	"price": 7000, "expiresDays": 7, "acceptCost": true}, nil)
+c.Me.Journal(ctx, "theses", nil)                                              // 論點列表
+c.Me.UpdateJournal(ctx, "theses/<id>", map[string]any{"reason": "..."}, nil) // 容許 "/"，拒絕 ".."
+c.Guide.Get(ctx, nil)                                                         // 功能指南，0 Kredit
+```
+
+Journal 路徑可以包含 `/`（例如 `theses/<id>`、`daily/2026-12-16`），傳送時不轉義。空段、`.`、`..`，或字母、數字、`_`、`-`、`.` 以外的字元會在發出請求前以 `error` 拒絕。其他新端點：`Screener.Brokers`、`Reference.ExtremeResults`。
 
 ### 分頁
 
@@ -70,7 +86,7 @@ if b.NotModified { /* 304，0 積分 */ }
 
 ### 重試及冪等性
 
-狀態 202、429、5xx（包括數據準備中時的 503 `preparing`；重試用盡後會匹配 `ErrDataPreparing`，而非 `ErrServer`）及網絡錯誤會自動重試（`WithMaxRetries(3)`），採用指數退避 + jitter（`WithBackoff`）。`Retry-After` 會被嚴格遵從。每次嘗試都有獨立的時限，預設為 `WithTimeout(30*time.Second)`（0 = 無限制）；`ctx` 限制整個呼叫。每個 `POST` 都自動附帶 `Idempotency-Key`，每次重試保持不變。可透過 `ptb.IdempotencyKey("...")` 提供自訂 key。
+狀態 202、429、5xx（包括數據準備中時的 503 `preparing`；重試用盡後會匹配 `ErrDataPreparing`，而非 `ErrServer`）及網絡錯誤會自動重試（`WithMaxRetries(3)`），採用指數退避 + jitter（`WithBackoff`）。`Retry-After` 會被嚴格遵從。每次嘗試都有獨立的時限，預設為 `WithTimeout(30*time.Second)`（0 = 無限制）；`ctx` 限制整個呼叫。每個 request（GET、POST、PUT、PATCH、DELETE）都自動附帶 `Idempotency-Key`，每次重試保持不變。可透過 `ptb.IdempotencyKey("...")` 提供自訂 key。
 
 ### 批次及費用估算
 
