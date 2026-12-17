@@ -2118,6 +2118,7 @@ type MarketPremarketAuctionParams struct {
 	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Slot   string `query:"slot"`   // Slot waktu pre-opening, mis. 08:59
 	Limit  *int64 `query:"limit"`  // Maksimal baris per daftar peringkat (highest_iep_gap, lower_iep_gap, largest_auction_value)
+	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
 	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
@@ -2129,6 +2130,7 @@ func (p *MarketPremarketAuctionParams) values() url.Values {
 	setString(v, "date", p.Date)
 	setString(v, "slot", p.Slot)
 	setInt(v, "limit", p.Limit)
+	setString(v, "cursor", p.Cursor)
 	setString(v, "fields", p.Fields)
 	return v
 }
@@ -2233,6 +2235,7 @@ func (p *IndicesCodeParams) values() url.Values {
 type IndicesActivityParams struct {
 	Codes  string `query:"codes"`  // Kode indeks dipisah koma
 	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
 	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
@@ -2243,6 +2246,7 @@ func (p *IndicesActivityParams) values() url.Values {
 	}
 	setString(v, "codes", p.Codes)
 	setString(v, "date", p.Date)
+	setString(v, "cursor", p.Cursor)
 	setString(v, "fields", p.Fields)
 	return v
 }
@@ -2595,14 +2599,15 @@ func (p *StocksSymbolOrderbookParams) values() url.Values {
 
 // StocksSymbolOrderflowParams are the query parameters of GET /stocks/{symbol}/orderflow.
 type StocksSymbolOrderflowParams struct {
-	Date     string `query:"date"`      // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Tf       string `query:"tf"`        // Timeframe bar: detik (s), menit (m), jam (H), atau harian (1D) (1s|5s|10s|30s|1m|3m|5m|15m|30m|1H|1D)
-	FromTime string `query:"from_time"` // Jam mulai dalam sesi, WIB (HH:MM[:SS])
-	ToTime   string `query:"to_time"`   // Jam akhir dalam sesi, WIB (HH:MM[:SS])
-	Include  string `query:"include"`   // Kolom yang disertakan, dipisah koma: ohlc, delta, cvd, vwap, poc, footprint, big, signals. rvol dan band diterima tetapi saat ini belum berisi data
-	Limit    *int64 `query:"limit"`     // Baris per halaman
-	Cursor   string `query:"cursor"`    // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields   string `query:"fields"`    // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
+	Tf        string `query:"tf"`         // Timeframe bar: detik (s), menit (m), jam (H), atau harian (1D) (1s|5s|10s|30s|1m|3m|5m|15m|30m|1H|1D)
+	FromTime  string `query:"from_time"`  // Jam mulai dalam sesi, WIB (HH:MM[:SS])
+	ToTime    string `query:"to_time"`    // Jam akhir dalam sesi, WIB (HH:MM[:SS])
+	Include   string `query:"include"`    // Kolom yang disertakan, dipisah koma: ohlc, delta, cvd, vwap, poc, footprint, big, signals. rvol dan band diterima tetapi saat ini belum berisi data
+	Limit     *int64 `query:"limit"`      // Baris per halaman
+	Cursor    string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
+	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolOrderflowParams) values() url.Values {
@@ -2611,6 +2616,7 @@ func (p *StocksSymbolOrderflowParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "tf", p.Tf)
 	setString(v, "from_time", p.FromTime)
 	setString(v, "to_time", p.ToTime)
@@ -2624,6 +2630,7 @@ func (p *StocksSymbolOrderflowParams) values() url.Values {
 // StocksSymbolTradesParams are the query parameters of GET /stocks/{symbol}/trades.
 type StocksSymbolTradesParams struct {
 	Date      string   `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq *int64   `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
 	Side      string   `query:"side"`       // Filter sisi agresor: buy (HAKA), sell (HAKI), auction (lelang), all (all|buy|sell|auction)
 	FromTime  string   `query:"from_time"`  // Jam mulai dalam sesi, WIB (HH:MM[:SS])
 	ToTime    string   `query:"to_time"`    // Jam akhir dalam sesi, WIB (HH:MM[:SS])
@@ -2645,6 +2652,7 @@ func (p *StocksSymbolTradesParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "side", p.Side)
 	setString(v, "from_time", p.FromTime)
 	setString(v, "to_time", p.ToTime)
@@ -2663,10 +2671,11 @@ func (p *StocksSymbolTradesParams) values() url.Values {
 
 // StocksSymbolTradesSummaryParams are the query parameters of GET /stocks/{symbol}/trades/summary.
 type StocksSymbolTradesSummaryParams struct {
-	Date     string `query:"date"`      // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	FromTime string `query:"from_time"` // Jam mulai dalam sesi, WIB (HH:MM[:SS])
-	ToTime   string `query:"to_time"`   // Jam akhir dalam sesi, WIB (HH:MM[:SS])
-	Fields   string `query:"fields"`    // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
+	FromTime  string `query:"from_time"`  // Jam mulai dalam sesi, WIB (HH:MM[:SS])
+	ToTime    string `query:"to_time"`    // Jam akhir dalam sesi, WIB (HH:MM[:SS])
+	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolTradesSummaryParams) values() url.Values {
@@ -2675,6 +2684,7 @@ func (p *StocksSymbolTradesSummaryParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "from_time", p.FromTime)
 	setString(v, "to_time", p.ToTime)
 	setString(v, "fields", p.Fields)
@@ -2683,8 +2693,9 @@ func (p *StocksSymbolTradesSummaryParams) values() url.Values {
 
 // StocksSymbolFlowSummaryParams are the query parameters of GET /stocks/{symbol}/flow-summary.
 type StocksSymbolFlowSummaryParams struct {
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
+	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolFlowSummaryParams) values() url.Values {
@@ -2693,17 +2704,19 @@ func (p *StocksSymbolFlowSummaryParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "fields", p.Fields)
 	return v
 }
 
 // StocksSymbolPressureParams are the query parameters of GET /stocks/{symbol}/pressure.
 type StocksSymbolPressureParams struct {
-	Date     string `query:"date"`     // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Interval string `query:"interval"` // Lebar interval agregasi: 1m, 5m, atau 15m (1m|5m|15m)
-	Limit    *int64 `query:"limit"`    // Baris per halaman
-	Cursor   string `query:"cursor"`   // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields   string `query:"fields"`   // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
+	Interval  string `query:"interval"`   // Lebar interval agregasi: 1m, 5m, atau 15m (1m|5m|15m)
+	Limit     *int64 `query:"limit"`      // Baris per halaman
+	Cursor    string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
+	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolPressureParams) values() url.Values {
@@ -2712,6 +2725,7 @@ func (p *StocksSymbolPressureParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "interval", p.Interval)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
@@ -2722,6 +2736,7 @@ func (p *StocksSymbolPressureParams) values() url.Values {
 // StocksSymbolBigTradesParams are the query parameters of GET /stocks/{symbol}/big-trades.
 type StocksSymbolBigTradesParams struct {
 	Date       string   `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq  *int64   `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
 	Percentile string   `query:"percentile"` // Ambang Big Trade: persentil nilai order agresor sesi ini (p80|p90|p95|p99)
 	MinValue   *float64 `query:"min_value"`  // Menimpa percentile bila diisi (Rp)
 	Side       string   `query:"side"`       // Filter sisi agresor: buy (HAKA), sell (HAKI), all (all|buy|sell)
@@ -2738,6 +2753,7 @@ func (p *StocksSymbolBigTradesParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "percentile", p.Percentile)
 	setFloat(v, "min_value", p.MinValue)
 	setString(v, "side", p.Side)
@@ -2776,6 +2792,7 @@ func (p *StocksSymbolBookEventsParams) values() url.Values {
 // StocksSymbolVolumeProfileParams are the query parameters of GET /stocks/{symbol}/volume-profile.
 type StocksSymbolVolumeProfileParams struct {
 	Date      string   `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq *int64   `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
 	ValueArea *float64 `query:"value_area"` // Porsi value area
 	FromTime  string   `query:"from_time"`  // Jam mulai dalam sesi, WIB (HH:MM[:SS])
 	ToTime    string   `query:"to_time"`    // Jam akhir dalam sesi, WIB (HH:MM[:SS])
@@ -2790,6 +2807,7 @@ func (p *StocksSymbolVolumeProfileParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setFloat(v, "value_area", p.ValueArea)
 	setString(v, "from_time", p.FromTime)
 	setString(v, "to_time", p.ToTime)
@@ -2801,8 +2819,9 @@ func (p *StocksSymbolVolumeProfileParams) values() url.Values {
 
 // StocksSymbolAuctionParams are the query parameters of GET /stocks/{symbol}/auction.
 type StocksSymbolAuctionParams struct {
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
+	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolAuctionParams) values() url.Values {
@@ -2811,6 +2830,7 @@ func (p *StocksSymbolAuctionParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "fields", p.Fields)
 	return v
 }
@@ -3625,6 +3645,8 @@ func (s *MarketService) Action(ctx context.Context, params *MarketActionParams, 
 
 // PremarketAuction calls GET /market/premarket-auction — Pre-opening (IEP/IEV)
 //
+// Ketiga ranking dihitung bersama: maksimal 1.000 baris per hit. Bila lebih, `meta.has_more`=true dan sisanya diambil dengan `cursor` (1 kredit per halaman).
+//
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MarketService) PremarketAuction(ctx context.Context, params *MarketPremarketAuctionParams, opts ...RequestOption) (*Response[MarketPremarketAuctionData], error) {
 	return do[MarketPremarketAuctionData](s.c, ctx, "GET", "/market/premarket-auction", params.values(), nil, opts...)
@@ -3673,14 +3695,21 @@ func (s *IndicesService) GetIter(ctx context.Context, code string, params *Indic
 
 // Activity calls GET /indices/activity — Beberapa indeks sekaligus
 //
-// Maks 20 kode; kode tanpa data dilewati.
+// Maks 20 kode; kode tanpa data dilewati. Satu indeks dihitung 1 + jumlah titik `intraday`-nya; maksimal 1.000 per hit (indeks utuh, tidak dipotong). Sisanya lewat `cursor` dari `meta.next_cursor`, 1 kredit per halaman.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *IndicesService) Activity(ctx context.Context, params *IndicesActivityParams, opts ...RequestOption) (*Response[[]IndicesActivityDataItem], error) {
 	return do[[]IndicesActivityDataItem](s.c, ctx, "GET", "/indices/activity", params.values(), nil, opts...)
 }
 
+// ActivityIter iterates every row of Activity across all pages (1 Kredit per page).
+func (s *IndicesService) ActivityIter(ctx context.Context, params *IndicesActivityParams, opts ...RequestOption) iter.Seq2[IndicesActivityDataItem, error] {
+	return paginate[IndicesActivityDataItem](s.c, ctx, "/indices/activity", params.values(), opts...)
+}
+
 // IHSGFlow calls GET /indices/ihsg/flow — HAKA/HAKI anggota IHSG per bar (IHSG Flow Trend)
+//
+// `bars` dan `big` dihitung bersama: maksimal `limit` (≤ 1.000) per hit; sisanya lewat `cursor`.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *IndicesService) IHSGFlow(ctx context.Context, params *IndicesIHSGFlowParams, opts ...RequestOption) (*Response[IndicesIHSGFlowData], error) {
@@ -3819,7 +3848,7 @@ func (s *StocksService) Orderbook(ctx context.Context, symbol string, params *St
 
 // Orderflow calls GET /stocks/{symbol}/orderflow — Bar order flow: delta, CVD, VWAP, POC, footprint
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) Orderflow(ctx context.Context, symbol string, params *StocksSymbolOrderflowParams, opts ...RequestOption) (*Response[[]StocksSymbolOrderflowDataItem], error) {
 	return do[[]StocksSymbolOrderflowDataItem](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/orderflow", params.values(), nil, opts...)
 }
@@ -3833,7 +3862,7 @@ func (s *StocksService) OrderflowIter(ctx context.Context, symbol string, params
 //
 // Selama sesi berjalan, kode broker disembunyikan.
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) Trades(ctx context.Context, symbol string, params *StocksSymbolTradesParams, opts ...RequestOption) (*Response[[]StocksSymbolTradesDataItem], error) {
 	return do[[]StocksSymbolTradesDataItem](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/trades", params.values(), nil, opts...)
 }
@@ -3845,21 +3874,21 @@ func (s *StocksService) TradesIter(ctx context.Context, symbol string, params *S
 
 // TradesSummary calls GET /stocks/{symbol}/trades/summary — Done Summary: lot HAKA/HAKI per harga
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) TradesSummary(ctx context.Context, symbol string, params *StocksSymbolTradesSummaryParams, opts ...RequestOption) (*Response[StocksSymbolTradesSummaryData], error) {
 	return do[StocksSymbolTradesSummaryData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/trades/summary", params.values(), nil, opts...)
 }
 
 // FlowSummary calls GET /stocks/{symbol}/flow-summary — Ringkasan flow: HAKA, HAKI, net, Big Trade
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) FlowSummary(ctx context.Context, symbol string, params *StocksSymbolFlowSummaryParams, opts ...RequestOption) (*Response[StocksSymbolFlowSummaryData], error) {
 	return do[StocksSymbolFlowSummaryData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/flow-summary", params.values(), nil, opts...)
 }
 
 // Pressure calls GET /stocks/{symbol}/pressure — Buy/Sell Pressure per menit
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) Pressure(ctx context.Context, symbol string, params *StocksSymbolPressureParams, opts ...RequestOption) (*Response[[]StocksSymbolPressureDataItem], error) {
 	return do[[]StocksSymbolPressureDataItem](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/pressure", params.values(), nil, opts...)
 }
@@ -3871,28 +3900,28 @@ func (s *StocksService) PressureIter(ctx context.Context, symbol string, params 
 
 // BigTrades calls GET /stocks/{symbol}/big-trades — Big Trade
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) BigTrades(ctx context.Context, symbol string, params *StocksSymbolBigTradesParams, opts ...RequestOption) (*Response[StocksSymbolBigTradesData], error) {
 	return do[StocksSymbolBigTradesData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/big-trades", params.values(), nil, opts...)
 }
 
 // BookEvents calls GET /stocks/{symbol}/book-events — Book events (wall ditarik, absorption)
 //
-// **Kredit:** Sesi hari ini: aturan Order Flow, 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu (min 5). Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit (maks 1.000 event per halaman, lanjut dengan cursor). Sesi selesai: 1 kredit per halaman
 func (s *StocksService) BookEvents(ctx context.Context, symbol string, params *StocksSymbolBookEventsParams, opts ...RequestOption) (*Response[StocksSymbolBookEventsData], error) {
 	return do[StocksSymbolBookEventsData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/book-events", params.values(), nil, opts...)
 }
 
 // VolumeProfile calls GET /stocks/{symbol}/volume-profile — Volume profile: POC, VAH, VAL, HVN, LVN
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) VolumeProfile(ctx context.Context, symbol string, params *StocksSymbolVolumeProfileParams, opts ...RequestOption) (*Response[StocksSymbolVolumeProfileData], error) {
 	return do[StocksSymbolVolumeProfileData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/volume-profile", params.values(), nil, opts...)
 }
 
 // Auction calls GET /stocks/{symbol}/auction — Auction Hub: match pre-opening, pre-closing
 //
-// **Kredit:** Sesi hari ini: 5 kredit per 1.000 trade yang belum dibayar akun ini untuk saham itu hari itu, minimal 5 per request; limit/filter tidak mengubah biaya. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
 func (s *StocksService) Auction(ctx context.Context, symbol string, params *StocksSymbolAuctionParams, opts ...RequestOption) (*Response[StocksSymbolAuctionData], error) {
 	return do[StocksSymbolAuctionData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/auction", params.values(), nil, opts...)
 }
@@ -3975,7 +4004,7 @@ func (c *Client) Compare(ctx context.Context, params *CompareParams, opts ...Req
 
 // Batch calls POST /batch — Banyak request dalam satu panggilan
 //
-// Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow memakai aturan 5 kredit per 1.000 trade. Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
+// Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow ditagih 5 kredit per item (maks 1.000 trade). Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
 //
 // **Kredit:** Batch sendiri gratis; biaya = jumlah biaya tiap item (item gagal 0 kredit)
 func (c *Client) Batch(ctx context.Context, body BatchRequest, params *BatchParams, opts ...RequestOption) (*Response[BatchResult], error) {
@@ -4019,7 +4048,7 @@ func (s *BrokersService) ActivityIter(ctx context.Context, code string, params *
 
 // Stalker calls GET /brokers/{code}/stalker — Broker Stalker: jejak satu broker
 //
-// Hanya papan reguler (RG), lihat `meta.board`.
+// Hanya papan reguler (RG), lihat `meta.board`. `symbols` dan `daily` dihitung bersama: maksimal 1.000 baris per hit; sisanya lewat `cursor`.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *BrokersService) Stalker(ctx context.Context, code string, params *BrokersCodeStalkerParams, opts ...RequestOption) (*Response[BrokersCodeStalkerData], error) {

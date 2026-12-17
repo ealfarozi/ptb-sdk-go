@@ -72,7 +72,7 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 }
 ```
 
-每页 1 积分的收费适用于所有数据，但今日交易时段的成交数据除外（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）：每 1,000 笔未付费成交收取 5 积分（每个 request 最少 5），已付费的成交按账户 + 股票 + 日共用。
+每页 1 积分的收费适用于所有数据，但今日交易时段的成交数据除外（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）：每次 hit 收取 5 积分，每次最多使用 1,000 笔成交（默认为最新 1,000 笔，或 `from_time`/`to_time` 内的最新成交）。更早的成交用 `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq` 获取，每页 5 积分。重复 hit 即使成交相同也全额收费。这种分页不使用 `next_cursor`，iterator 不会跟随。
 
 ### 积分、ETag 与 304
 
