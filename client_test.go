@@ -269,6 +269,25 @@ func TestPaginate(t *testing.T) {
 	}
 }
 
+func TestLiveWindowBeforeSeq(t *testing.T) {
+	var got string
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		got = r.URL.Query().Get("before_seq")
+		writeOK(w, []map[string]any{}, map[string]any{"live_window": map[string]any{
+			"from_seq": 4001, "to_seq": 5000, "trades": 1000, "session_trades": 5000, "has_older": true, "next_before_seq": 4001,
+		}})
+	})
+	seq := int64(5001)
+	res, err := c.Stocks.Trades(context.Background(), "BBCA", &StocksSymbolTradesParams{BeforeSeq: &seq})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lw := res.Meta.LiveWindow
+	if got != "5001" || lw == nil || !lw.HasOlder || lw.Trades != 1000 || lw.NextBeforeSeq == nil || *lw.NextBeforeSeq != 4001 {
+		t.Fatalf("before_seq=%q live_window=%+v", got, lw)
+	}
+}
+
 func TestConnectionError(t *testing.T) {
 	c, _ := New(WithAPIKey("k"), WithBaseURL("http://127.0.0.1:1"), WithMaxRetries(1))
 	c.sleep = func(context.Context, time.Duration) error { return nil }

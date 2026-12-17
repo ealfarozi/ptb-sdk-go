@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2 — 2026-12-17
+
+- Live REST billed per hit: today's session on `trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary` and `pressure` costs a flat 5 Kredit per hit and uses at most 1,000 trades (default the latest; or the latest inside `from_time`/`to_time`). Repeat hits are charged in full; there is no more "already paid" deduction. Book events today: 5 Kredit per hit. Finished sessions stay 1 Kredit per page; WebSocket is unchanged.
+- New optional query parameter `BeforeSeq` on those 8 endpoints: pass `meta.live_window.next_before_seq` to fetch the next older 1,000 trades (5 Kredit per page). The iterators follow `next_cursor` only and do not follow `before_seq`.
+- New `Meta.LiveWindow` (type `LiveWindow`) for `meta.live_window` = `{from_seq, to_seq, trades, session_trades, has_older, next_before_seq}`.
+- Spec synced with the Public API of 2026-12-17: `cursor` on `/market/premarket-auction` and `/indices/activity`; WebSocket snapshot descriptions (max 1,000 rows per message).
+
 ## 0.4.1 — 2026-12-16
 
 - Spec synced: member history has no time window anymore (every stored day); one request returns at most 1,000 rows, and daily per-broker/stock series take at most 180 days per request. Endpoint descriptions updated.

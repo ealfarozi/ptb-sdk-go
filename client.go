@@ -39,7 +39,7 @@ import (
 )
 
 // Version of this SDK.
-const Version = "0.4.1"
+const Version = "0.4.2"
 
 // DefaultBaseURL is the production REST base URL.
 const DefaultBaseURL = "https://api.papertobillion.com/v1"
@@ -149,6 +149,21 @@ type Meta struct {
 	NextCursor    *string `json:"next_cursor,omitempty"`
 	HasMore       *bool   `json:"has_more,omitempty"`
 	SchemaVersion string  `json:"schema_version,omitempty"`
+	// LiveWindow is set for today's session on the trade endpoints (trades, trades/summary,
+	// orderflow, big-trades, volume-profile, auction, flow-summary, pressure). Each hit uses
+	// at most 1,000 trades and costs 5 Kredit; fetch older trades by passing
+	// before_seq = LiveWindow.NextBeforeSeq (5 Kredit per page).
+	LiveWindow *LiveWindow `json:"live_window,omitempty"`
+}
+
+// LiveWindow describes the trades used by one live (today's session) hit.
+type LiveWindow struct {
+	FromSeq       int64  `json:"from_seq"`
+	ToSeq         int64  `json:"to_seq"`
+	Trades        int64  `json:"trades"`
+	SessionTrades int64  `json:"session_trades"`
+	HasOlder      bool   `json:"has_older"`
+	NextBeforeSeq *int64 `json:"next_before_seq"`
 }
 
 // Next returns the cursor for the next page, or "" when there is none.

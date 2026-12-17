@@ -35,7 +35,7 @@
     },
     "orderflow": {
       "address": "orderflow",
-      "description": "Bar order flow live; opsi tf (default 1m). Pesan pertama type=snapshot berisi semua bar hari ini (alias lama: bars). Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham",
+      "description": "Bar order flow live; opsi tf (default 1m). Pesan pertama type=snapshot berisi maksimal 1.000 bar terbaru hari ini; has_more=true bila ada bar lebih lama (ambil lewat REST /orderflow) (alias lama: bars). Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham",
       "messages": {
         "orderflow_subscribed": {
           "$ref": "#/components/messages/orderflow_subscribed"
@@ -74,7 +74,7 @@
     },
     "bigtrades": {
       "address": "bigtrades",
-      "description": "Big Trade p99; pesan pertama type=snapshot. Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham",
+      "description": "Big Trade p99; pesan pertama type=snapshot berisi maksimal 1.000 Big Trade terbaru (has_more=true bila ada yang lebih lama, ambil lewat REST /big-trades). Kredit: Data awal 5 kredit per 1.000 trade yang belum diterima (min 5), live 5 kredit per DETIK per saham",
       "messages": {
         "bigtrades_subscribed": {
           "$ref": "#/components/messages/bigtrades_subscribed"
@@ -122,7 +122,7 @@
     },
     "market": {
       "address": "market",
-      "description": "Seluruh pasar: symbols [\"net_flow\"] atau [\"bubbles\"] (+ window); opsi interval 1|5|15 detik (default 5). Kredit: 5 kredit per menit per jenis (interval 1/5/15 detik, tarif sama)",
+      "description": "Seluruh pasar: symbols [\"net_flow\"] atau [\"bubbles\"] (+ window); opsi interval 1|5|15 detik (default 5). Maksimal 1.000 baris per pesan: snapshot yang lebih besar dikirim sebagai snapshot lalu delta. Kredit: 5 kredit per menit per jenis (interval 1/5/15 detik, tarif sama)",
       "messages": {
         "market_subscribed": {
           "$ref": "#/components/messages/market_subscribed"
