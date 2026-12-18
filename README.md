@@ -77,6 +77,16 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 
 Biaya 1 Kredit per halaman berlaku kecuali untuk data trade sesi hari ini (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): 5 Kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir, atau yang terakhir di dalam `from_time`/`to_time`). Trade lebih lama diambil dengan `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq`, 5 Kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Halaman ini tidak lewat `next_cursor`, jadi `*Iter`/`*_iter` tidak mengikutinya.
 
+`ptb.LiveWindows` menelusuri sesi hari ini mundur per jendela 1.000 trade dengan mengisi `before_seq` otomatis. **Setiap halaman 5 Kredit**, jadi batas `maxPages` wajib diisi (di bawah 1 dianggap 1). Berhenti saat `has_older` false, `next_before_seq` null, batas tercapai, atau respons tanpa `live_window` (sesi selesai: satu respons saja).
+
+```go
+for res, err := range ptb.LiveWindows[[]ptb.StocksSymbolTradesDataItem](c, ctx, "/stocks/BBCA/trades", nil, 3) {
+    if err != nil { return err }
+    lw := res.Meta.LiveWindow // nil = sesi selesai
+    _ = lw
+}
+```
+
 ### Kredit, ETag, dan 304
 
 ```go
@@ -164,7 +174,7 @@ q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 ```
 
 - **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 86 operations.
-- **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) costs 5 Kredit per hit and uses at most 1,000 trades; older trades page backwards with `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq` (5 Kredit per page, not followed by the iterators). Repeat hits are charged in full.
+- **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) costs 5 Kredit per hit and uses at most 1,000 trades; older trades page backwards with `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq` (5 Kredit per page, not followed by the iterators; use `ptb.LiveWindows(c, ctx, path, query, maxPages)` to walk them with an explicit page cap). Repeat hits are charged in full.
 - **Credits:** `Response.Billing` exposes the `billing` block and the `X-PTB-Credits-*` headers. `Response.RateLimit` is also available.
 - **ETag:** `ptb.IfNoneMatch(etag)`. A 304 sets `NotModified` and costs 0 Kredit.
 - **Retries and timeouts:** 202, 429, 5xx (including 503 `preparing` while data is being prepared, which matches `ErrDataPreparing` rather than `ErrServer`), and network errors use exponential backoff with jitter. `Retry-After` is honoured. `WithTimeout` (default 30s) bounds each attempt.
