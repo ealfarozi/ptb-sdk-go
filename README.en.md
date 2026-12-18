@@ -74,6 +74,16 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 
 The cost of 1 credit per page applies except for today's session trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): 5 credits per hit. One hit uses at most 1,000 trades (default the latest 1,000, or the latest inside `from_time`/`to_time`). Fetch older trades with `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq`, 5 credits per page. Repeat hits are charged in full even for the same trades. These pages do not use `next_cursor`, so the iterators do not follow them.
 
+`ptb.LiveWindows` walks today's session backwards one 1,000-trade window at a time and fills `before_seq` for you. **Each page costs 5 Kredit**, so `maxPages` is required (below 1 means 1). It stops when `has_older` is false, `next_before_seq` is null, the cap is reached, or the response has no `live_window` (finished session: one response only).
+
+```go
+for res, err := range ptb.LiveWindows[[]ptb.StocksSymbolTradesDataItem](c, ctx, "/stocks/BBCA/trades", nil, 3) {
+    if err != nil { return err }
+    lw := res.Meta.LiveWindow // nil = finished session
+    _ = lw
+}
+```
+
 ### Credits, ETag, and 304
 
 ```go

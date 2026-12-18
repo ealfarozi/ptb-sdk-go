@@ -74,6 +74,16 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 
 1 ページあたり 1 クレジットの料金が適用されますが、本日のセッションの約定データ（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）は例外です：1 hit あたり 5 クレジットで、1 hit が使う約定は最大 1,000 件です（既定は直近 1,000 件、または `from_time`/`to_time` 内の直近分）。それより古い約定は `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq` で取得し、1 ページあたり 5 クレジットです。同じ約定でも再度の hit は全額課金されます。このページングは `next_cursor` を使わないため、iterator は追跡しません。
 
+`ptb.LiveWindows` は本日のセッションを 1,000 件ずつ過去へさかのぼり、`before_seq` を自動で設定します。**1 ページ 5 クレジット**のため `maxPages` は必須です（1 未満は 1）。`has_older` が false、`next_before_seq` が null、上限到達、または `live_window` のない応答（終了済みセッション：1 応答のみ）で停止します。
+
+```go
+for res, err := range ptb.LiveWindows[[]ptb.StocksSymbolTradesDataItem](c, ctx, "/stocks/BBCA/trades", nil, 3) {
+    if err != nil { return err }
+    lw := res.Meta.LiveWindow // nil = finished session
+    _ = lw
+}
+```
+
 ### クレジット、ETag、304
 
 ```go

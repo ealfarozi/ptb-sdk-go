@@ -39,7 +39,7 @@ import (
 )
 
 // Version of this SDK.
-const Version = "0.4.2"
+const Version = "0.4.3"
 
 // DefaultBaseURL is the production REST base URL.
 const DefaultBaseURL = "https://api.papertobillion.com/v1"
