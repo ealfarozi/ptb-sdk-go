@@ -861,14 +861,14 @@ type StocksSymbolQuoteData struct {
 type StocksSymbolOhlcvDataItem struct {
 	Change     int64   `json:"change,omitempty"`      // close − prev (Rp); 0 bila prev 0
 	ChangePct  float64 `json:"change_pct,omitempty"`  // Perubahan close terhadap prev (%, 2 desimal); 0 bila prev 0
-	Close      int64   `json:"close,omitempty"`       // Harga penutupan; untuk sesi berjalan = harga terakhir (Rp)
-	Date       string  `json:"date,omitempty"`        // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Close      int64   `json:"close,omitempty"`       // Harga penutupan; untuk sesi berjalan = harga terakhir (Rp). 1w/1mo: close hari bursa terakhir periode
+	Date       string  `json:"date,omitempty"`        // Tanggal sesi bursa, WIB (YYYY-MM-DD). 1w/1mo: hari bursa terakhir periode
 	Freq       int64   `json:"freq,omitempty"`        // Frekuensi: jumlah transaksi (kali)
 	High       int64   `json:"high,omitempty"`        // Harga tertinggi (Rp)
 	Low        int64   `json:"low,omitempty"`         // Harga terendah (Rp)
 	Open       int64   `json:"open,omitempty"`        // Harga pembukaan (Rp)
-	Prev       int64   `json:"prev,omitempty"`        // Harga penutupan sesi sebelumnya (Rp)
-	Value      int64   `json:"value,omitempty"`       // Nilai transaksi (Rp)
+	Prev       int64   `json:"prev,omitempty"`        // Harga penutupan sebelum sesi/periode (Rp)
+	Value      int64   `json:"value,omitempty"`       // Nilai transaksi (Rp). 1w/1mo: jumlah semua hari periode
 	VolumeLots int64   `json:"volume_lots,omitempty"` // Volume transaksi di papan yang diminta (lot; 1 lot = 100 lembar)
 }
 
@@ -2421,7 +2421,7 @@ func (p *StocksSymbolQuoteParams) values() url.Values {
 
 // StocksSymbolOhlcvParams are the query parameters of GET /stocks/{symbol}/ohlcv.
 type StocksSymbolOhlcvParams struct {
-	Interval string `query:"interval"` // Saat ini hanya 1d (candle harian); nilai lain ditolak (1d)
+	Interval string `query:"interval"` // 1d harian, 1w mingguan (Senin–Jumat), 1mo bulanan. Rentang from–to maks 180 hari (1d), 730 hari (1w), 1.830 hari (1mo); default 30, 180, 365 hari. Baris 1w/1mo menambah start (hari bursa pertama periode) dan days (jumlah hari bursa). Nilai lain ditolak tanpa potong kredit (1d|1w|1mo)
 	From     string `query:"from"`     // Awal rentang (YYYY-MM-DD, inklusif)
 	To       string `query:"to"`       // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
 	Board    string `query:"board"`    // Papan perdagangan: RG (reguler), NG (negosiasi), TN (tunai) (RG|NG|TN)
@@ -3780,7 +3780,7 @@ func (s *StocksService) Quote(ctx context.Context, symbol string, params *Stocks
 	return do[StocksSymbolQuoteData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/quote", params.values(), nil, opts...)
 }
 
-// Ohlcv calls GET /stocks/{symbol}/ohlcv — Candle harian / intraday
+// Ohlcv calls GET /stocks/{symbol}/ohlcv — Candle harian, mingguan, bulanan
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) Ohlcv(ctx context.Context, symbol string, params *StocksSymbolOhlcvParams, opts ...RequestOption) (*Response[[]StocksSymbolOhlcvDataItem], error) {

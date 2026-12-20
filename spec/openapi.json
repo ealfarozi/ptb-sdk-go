@@ -10416,7 +10416,7 @@
         "tags": [
           "Saham"
         ],
-        "summary": "Candle harian / intraday",
+        "summary": "Candle harian, mingguan, bulanan",
         "description": "**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
         "parameters": [
           {
@@ -10433,11 +10433,13 @@
             "name": "interval",
             "in": "query",
             "required": false,
-            "description": "Saat ini hanya 1d (candle harian); nilai lain ditolak",
+            "description": "1d harian, 1w mingguan (Senin–Jumat), 1mo bulanan. Rentang from–to maks 180 hari (1d), 730 hari (1w), 1.830 hari (1mo); default 30, 180, 365 hari. Baris 1w/1mo menambah start (hari bursa pertama periode) dan days (jumlah hari bursa). Nilai lain ditolak tanpa potong kredit",
             "schema": {
               "type": "string",
               "enum": [
-                "1d"
+                "1d",
+                "1w",
+                "1mo"
               ],
               "default": "1d"
             }
@@ -10550,12 +10552,12 @@
                           },
                           "close": {
                             "type": "integer",
-                            "description": "Harga penutupan; untuk sesi berjalan = harga terakhir (Rp)"
+                            "description": "Harga penutupan; untuk sesi berjalan = harga terakhir (Rp). 1w/1mo: close hari bursa terakhir periode"
                           },
                           "date": {
                             "type": "string",
                             "format": "date",
-                            "description": "Tanggal sesi bursa, WIB (YYYY-MM-DD)"
+                            "description": "Tanggal sesi bursa, WIB (YYYY-MM-DD). 1w/1mo: hari bursa terakhir periode"
                           },
                           "freq": {
                             "type": "integer",
@@ -10575,11 +10577,11 @@
                           },
                           "prev": {
                             "type": "integer",
-                            "description": "Harga penutupan sesi sebelumnya (Rp)"
+                            "description": "Harga penutupan sebelum sesi/periode (Rp)"
                           },
                           "value": {
                             "type": "integer",
-                            "description": "Nilai transaksi (Rp)"
+                            "description": "Nilai transaksi (Rp). 1w/1mo: jumlah semua hari periode"
                           },
                           "volume_lots": {
                             "type": "integer",
