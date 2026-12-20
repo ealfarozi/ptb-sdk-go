@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `Stocks.Ohlcv`: `interval` now accepts `1w` (weekly) and `1mo` (monthly) besides `1d`. Weekly/monthly rows add `start` (first trading day) and `days` (trading days) to the JSON; `date` is the period's last trading day, `prev` the close before it, `value` the sum over the period. Range per request: up to 730 days (1w) or 1,830 days (1mo). Spec synced with the PTB Public API.
+
 ## 0.4.3 — 2026-12-18
 
 - New `ptb.LiveWindows[T](c, ctx, path, query, maxPages, opts...)` returns `iter.Seq2[*Response[T], error]` that walks today's session backwards over `meta.live_window`, setting `before_seq = next_before_seq` on each request. Every page is a 5 Kredit hit, so `maxPages` is required (values below 1 mean 1). Stops when `has_older` is false, `next_before_seq` is null, the cap is reached, or the response has no `live_window` (finished session: that one response is yielded).
