@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-21
 
 - Field names that say their data basis (old names stay as aliases, nothing removed):
   - Foreign Investor (investor type on each trade): `foreign_investor_buy`/`_sell`/`_net` (EOD, foreign flow per stock and per symbol, trades `investors`), `foreign_investor_today`/`_week`/`_month`/`_history` (market flow), `foreignInvestorNet`/`foreignInvestorNet5` (episodes).
