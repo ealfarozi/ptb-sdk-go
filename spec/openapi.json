@@ -15115,7 +15115,7 @@
           "Broker"
         ],
         "summary": "Broker summary",
-        "description": "Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+        "description": "Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
         "parameters": [
           {
             "name": "symbol",
@@ -15860,7 +15860,7 @@
           "Broker"
         ],
         "summary": "Broker Flow: net per broker, fase, Foreign Broker vs broker lain",
-        "description": "Hanya papan reguler (RG), lihat `meta.board`.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
+        "description": "Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.\n\n**Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)",
         "parameters": [
           {
             "name": "symbol",
@@ -20497,6 +20497,10 @@
             "type": "boolean",
             "description": "true bila masih ada halaman berikutnya"
           },
+          "truncated": {
+            "type": "boolean",
+            "description": "true bila data sumber melebihi batas baca server (5.000 baris), sehingga baris setelahnya tidak bisa dicapai lewat paging; persempit filter. Tidak muncul bila data lengkap"
+          },
           "schema_version": {
             "type": "string",
             "description": "Versi format respons. Perubahan yang tidak kompatibel menaikkan angka depan"
@@ -20520,6 +20524,15 @@
           "source_time": {
             "type": "string",
             "description": "Waktu data sumber dihitung, ISO 8601 WIB"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "description": "Endpoint broker: sesi terakhir (YYYY-MM-DD) yang termasuk dalam angka. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB)"
+          },
+          "fallback_latest": {
+            "type": "boolean",
+            "description": "Endpoint broker: true bila hari bursa yang diminta belum punya data broker sehingga jawaban memakai sesi terakhir yang tersedia (`as_of`)"
           },
           "live_window": {
             "type": "object",
