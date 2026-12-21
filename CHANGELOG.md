@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Field names that say their data basis (old names stay as aliases, nothing removed):
+  - Foreign Investor (investor type on each trade): `foreign_investor_buy`/`_sell`/`_net` (EOD, foreign flow per stock and per symbol, trades `investors`), `foreign_investor_today`/`_week`/`_month`/`_history` (market flow), `foreignInvestorNet`/`foreignInvestorNet5` (episodes).
+  - Foreign Broker (FOREIGN_BROKER list, by ownership of the securities firm): `is_foreign_broker` (brokers summary/flow/top, reference brokers), `foreign_broker_net`/`non_foreign_broker_net` (brokers flow), `isBestBrokerForeignBroker` (screener).
+- Docs say "Foreign Investor" or "Foreign Broker" instead of a bare "foreign/asing". `GET /brokers/foreign` is the Foreign Broker list and is not the basis of foreign flow.
+
 - `Stocks.Ohlcv`: `interval` now accepts `1w` (weekly) and `1mo` (monthly) besides `1d`. Weekly/monthly rows add `start` (first trading day) and `days` (trading days) to the JSON; `date` is the period's last trading day, `prev` the close before it, `value` the sum over the period. Range per request: up to 730 days (1w) or 1,830 days (1mo). Spec synced with the PTB Public API.
 
 ## 0.4.3 — 2026-12-18
@@ -76,7 +81,7 @@ New:
 
 Synced with the current PTB Public API contract (69 operations).
 
-- New: `GET /brokers/foreign` (foreign broker list) as `Brokers.Foreign`.
+- New: `GET /brokers/foreign` (Foreign Broker list) as `Brokers.Foreign`.
 - New: `date` parameter on `Stocks.Orderbook`.
 - Breaking: parameters the server never supported have been removed (the server ignored them):
   - `format` on every endpoint (the API returns JSON only; no CSV).

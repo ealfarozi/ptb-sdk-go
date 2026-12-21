@@ -157,15 +157,16 @@ type MeEpisodesData struct {
 
 // MeEpisodesDataBarsItem is generated from the OpenAPI schema.
 type MeEpisodesDataBarsItem struct {
-	Date       string `json:"date,omitempty"`       // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	Open       int64  `json:"open,omitempty"`       // Harga pembukaan (Rp)
-	High       int64  `json:"high,omitempty"`       // Harga tertinggi (Rp)
-	Low        int64  `json:"low,omitempty"`        // Harga terendah (Rp)
-	Close      int64  `json:"close,omitempty"`      // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
-	Volume     int64  `json:"volume,omitempty"`     // Volume transaksi (lembar)
-	Value      int64  `json:"value,omitempty"`      // Nilai transaksi (Rp)
-	Frequency  int64  `json:"frequency,omitempty"`  // Frekuensi transaksi hari itu
-	ForeignNet int64  `json:"foreignNet,omitempty"` // Net asing hari itu (Rp)
+	Date               string `json:"date,omitempty"`               // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Open               int64  `json:"open,omitempty"`               // Harga pembukaan (Rp)
+	High               int64  `json:"high,omitempty"`               // Harga tertinggi (Rp)
+	Low                int64  `json:"low,omitempty"`                // Harga terendah (Rp)
+	Close              int64  `json:"close,omitempty"`              // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
+	Volume             int64  `json:"volume,omitempty"`             // Volume transaksi (lembar)
+	Value              int64  `json:"value,omitempty"`              // Nilai transaksi (Rp)
+	Frequency          int64  `json:"frequency,omitempty"`          // Frekuensi transaksi hari itu
+	ForeignNet         int64  `json:"foreignNet,omitempty"`         // Net Foreign Investor hari itu (Rp)
+	ForeignInvestorNet int64  `json:"foreignInvestorNet,omitempty"` // Net Foreign Investor hari itu (Rp); nama baru dari foreignNet
 }
 
 // MeEpisodesIDRevealData is generated from the OpenAPI schema.
@@ -202,24 +203,26 @@ type MeEpisodesIDRevealDataResultProcess struct {
 
 // MeEpisodesIDRevealDataResultProcessEvidence is generated from the OpenAPI schema.
 type MeEpisodesIDRevealDataResultProcessEvidence struct {
-	TrendVsMa20Pct float64 `json:"trendVsMa20Pct,omitempty"` // Jarak harga ke MA20 (%)
-	Momentum5Pct   float64 `json:"momentum5Pct,omitempty"`   // Perubahan 5 sesi (%)
-	ForeignNet5    int64   `json:"foreignNet5,omitempty"`    // Net asing 5 sesi (Rp)
-	ValueRatio     float64 `json:"valueRatio,omitempty"`     // Nilai transaksi dibanding rata-rata
-	Bias           string  `json:"bias,omitempty"`           // Arah yang didukung bukti
+	TrendVsMa20Pct      float64 `json:"trendVsMa20Pct,omitempty"`      // Jarak harga ke MA20 (%)
+	Momentum5Pct        float64 `json:"momentum5Pct,omitempty"`        // Perubahan 5 sesi (%)
+	ForeignNet5         int64   `json:"foreignNet5,omitempty"`         // Net Foreign Investor 5 sesi (Rp)
+	ValueRatio          float64 `json:"valueRatio,omitempty"`          // Nilai transaksi dibanding rata-rata
+	Bias                string  `json:"bias,omitempty"`                // Arah yang didukung bukti
+	ForeignInvestorNet5 int64   `json:"foreignInvestorNet5,omitempty"` // Net Foreign Investor 5 sesi (Rp); nama baru dari foreignNet5
 }
 
 // MeEpisodesIDRevealDataFutureItem is generated from the OpenAPI schema.
 type MeEpisodesIDRevealDataFutureItem struct {
-	Date       string `json:"date,omitempty"`       // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	Open       int64  `json:"open,omitempty"`       // Harga pembukaan (Rp)
-	High       int64  `json:"high,omitempty"`       // Harga tertinggi (Rp)
-	Low        int64  `json:"low,omitempty"`        // Harga terendah (Rp)
-	Close      int64  `json:"close,omitempty"`      // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
-	Volume     int64  `json:"volume,omitempty"`     // Volume transaksi (lembar)
-	Value      int64  `json:"value,omitempty"`      // Nilai transaksi (Rp)
-	Frequency  int64  `json:"frequency,omitempty"`  // Frekuensi transaksi hari itu
-	ForeignNet int64  `json:"foreignNet,omitempty"` // Net asing hari itu (Rp)
+	Date               string `json:"date,omitempty"`               // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Open               int64  `json:"open,omitempty"`               // Harga pembukaan (Rp)
+	High               int64  `json:"high,omitempty"`               // Harga tertinggi (Rp)
+	Low                int64  `json:"low,omitempty"`                // Harga terendah (Rp)
+	Close              int64  `json:"close,omitempty"`              // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
+	Volume             int64  `json:"volume,omitempty"`             // Volume transaksi (lembar)
+	Value              int64  `json:"value,omitempty"`              // Nilai transaksi (Rp)
+	Frequency          int64  `json:"frequency,omitempty"`          // Frekuensi transaksi hari itu
+	ForeignNet         int64  `json:"foreignNet,omitempty"`         // Net Foreign Investor hari itu (Rp)
+	ForeignInvestorNet int64  `json:"foreignInvestorNet,omitempty"` // Net Foreign Investor hari itu (Rp); nama baru dari foreignNet
 }
 
 // MeJournalPathData is generated from the OpenAPI schema.
@@ -312,9 +315,10 @@ type ReferenceStocksDataItem struct {
 
 // ReferenceBrokersDataItem is generated from the OpenAPI schema.
 type ReferenceBrokersDataItem struct {
-	Code string `json:"code,omitempty"` // Kode broker
-	Name string `json:"name,omitempty"` // Nama anggota bursa
-	Type string `json:"type,omitempty"` // foreign = broker asing, local = broker lokal
+	Code            string `json:"code,omitempty"`              // Kode broker
+	Name            string `json:"name,omitempty"`              // Nama anggota bursa
+	Type            string `json:"type,omitempty"`              // foreign = Foreign Broker (daftar FOREIGN_BROKER), local = bukan Foreign Broker
+	IsForeignBroker bool   `json:"is_foreign_broker,omitempty"` // true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign
 }
 
 // ReferenceIndicesDataItem is generated from the OpenAPI schema.
@@ -470,42 +474,42 @@ type MarketNetFlowDataRowsItem struct {
 // MarketForeignFlowData is generated from the OpenAPI schema.
 type MarketForeignFlowData struct {
 	From            string                                     `json:"from,omitempty"`             // Awal rentang yang dipakai (YYYY-MM-DD)
-	History         []MarketForeignFlowDataHistoryItem         `json:"history,omitempty"`          // Net asing seluruh pasar per sesi dalam rentang, terbaru dulu
+	History         []MarketForeignFlowDataHistoryItem         `json:"history,omitempty"`          // Net Foreign Investor seluruh pasar per sesi dalam rentang, terbaru dulu
 	Monthly         MarketForeignFlowDataMonthly               `json:"monthly,omitempty"`          // Akumulasi 20 sesi terbaru dalam rentang
 	Period          MarketForeignFlowDataPeriod                `json:"period,omitempty"`           // Akumulasi seluruh sesi dalam rentang
 	To              string                                     `json:"to,omitempty"`               // Akhir rentang yang dipakai (YYYY-MM-DD)
 	Today           MarketForeignFlowDataToday                 `json:"today,omitempty"`            // Sesi terbaru dalam rentang (bukan selalu hari ini); date null dan nilai 0 bila rentang kosong
-	TopAccumulation []MarketForeignFlowDataTopAccumulationItem `json:"top_accumulation,omitempty"` // Maks 10 saham dengan net beli asing papan reguler terbesar di rentang
-	TopDistribution []MarketForeignFlowDataTopDistributionItem `json:"top_distribution,omitempty"` // Maks 10 saham dengan net jual asing papan reguler terbesar di rentang
+	TopAccumulation []MarketForeignFlowDataTopAccumulationItem `json:"top_accumulation,omitempty"` // Maks 10 saham dengan net beli Foreign Investor papan reguler terbesar di rentang
+	TopDistribution []MarketForeignFlowDataTopDistributionItem `json:"top_distribution,omitempty"` // Maks 10 saham dengan net jual Foreign Investor papan reguler terbesar di rentang
 	Weekly          MarketForeignFlowDataWeekly                `json:"weekly,omitempty"`           // Akumulasi 5 sesi terbaru dalam rentang
 }
 
 // MarketForeignFlowDataHistoryItem is generated from the OpenAPI schema.
 type MarketForeignFlowDataHistoryItem struct {
 	Date       string `json:"date,omitempty"`        // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	NetNego    int64  `json:"net_nego,omitempty"`    // Net asing papan negosiasi sesi itu (Rp)
-	NetRegular int64  `json:"net_regular,omitempty"` // Net asing papan reguler sesi itu (Rp)
-	NetValue   int64  `json:"net_value,omitempty"`   // Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp)
+	NetNego    int64  `json:"net_nego,omitempty"`    // Net Foreign Investor papan negosiasi sesi itu (Rp)
+	NetRegular int64  `json:"net_regular,omitempty"` // Net Foreign Investor papan reguler sesi itu (Rp)
+	NetValue   int64  `json:"net_value,omitempty"`   // Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp)
 }
 
 // MarketForeignFlowDataMonthly is generated from the OpenAPI schema.
 type MarketForeignFlowDataMonthly struct {
 	Days     int64 `json:"days,omitempty"`      // Jumlah sesi yang dijumlahkan (maks 20)
-	NetValue int64 `json:"net_value,omitempty"` // Jumlah net asing (RG + NG) 20 sesi terbaru dalam rentang (Rp)
+	NetValue int64 `json:"net_value,omitempty"` // Jumlah net Foreign Investor (RG + NG) 20 sesi terbaru dalam rentang (Rp)
 }
 
 // MarketForeignFlowDataPeriod is generated from the OpenAPI schema.
 type MarketForeignFlowDataPeriod struct {
 	Days     int64 `json:"days,omitempty"`      // Jumlah sesi bursa dalam rentang
-	NetValue int64 `json:"net_value,omitempty"` // Jumlah net asing (RG + NG) seluruh rentang (Rp)
+	NetValue int64 `json:"net_value,omitempty"` // Jumlah net Foreign Investor (RG + NG) seluruh rentang (Rp)
 }
 
 // MarketForeignFlowDataToday is generated from the OpenAPI schema.
 type MarketForeignFlowDataToday struct {
 	Date       string `json:"date,omitempty"`        // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	NetNego    int64  `json:"net_nego,omitempty"`    // Net asing papan negosiasi sesi itu (Rp)
-	NetRegular int64  `json:"net_regular,omitempty"` // Net asing papan reguler sesi itu (Rp)
-	NetValue   int64  `json:"net_value,omitempty"`   // Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp)
+	NetNego    int64  `json:"net_nego,omitempty"`    // Net Foreign Investor papan negosiasi sesi itu (Rp)
+	NetRegular int64  `json:"net_regular,omitempty"` // Net Foreign Investor papan reguler sesi itu (Rp)
+	NetValue   int64  `json:"net_value,omitempty"`   // Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp)
 }
 
 // MarketForeignFlowDataTopAccumulationItem is generated from the OpenAPI schema.
@@ -514,7 +518,7 @@ type MarketForeignFlowDataTopAccumulationItem struct {
 	Code      string  `json:"code,omitempty"`       // Kode saham BEI (4 huruf), kecuali disebut lain
 	Name      string  `json:"name,omitempty"`       // Nama emiten; string kosong bila tidak ada di daftar saham
 	Price     int64   `json:"price,omitempty"`      // Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu
-	Value     int64   `json:"value,omitempty"`      // Net beli asing kumulatif saham ini di seluruh rentang (Rp, positif)
+	Value     int64   `json:"value,omitempty"`      // Net beli Foreign Investor kumulatif saham ini di seluruh rentang (Rp, positif)
 }
 
 // MarketForeignFlowDataTopDistributionItem is generated from the OpenAPI schema.
@@ -523,52 +527,59 @@ type MarketForeignFlowDataTopDistributionItem struct {
 	Code      string  `json:"code,omitempty"`       // Kode saham BEI (4 huruf), kecuali disebut lain
 	Name      string  `json:"name,omitempty"`       // Nama emiten; string kosong bila tidak ada di daftar saham
 	Price     int64   `json:"price,omitempty"`      // Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu
-	Value     int64   `json:"value,omitempty"`      // Net jual asing kumulatif saham ini di seluruh rentang, ditulis positif (Rp)
+	Value     int64   `json:"value,omitempty"`      // Net jual Foreign Investor kumulatif saham ini di seluruh rentang, ditulis positif (Rp)
 }
 
 // MarketForeignFlowDataWeekly is generated from the OpenAPI schema.
 type MarketForeignFlowDataWeekly struct {
 	Days     int64 `json:"days,omitempty"`      // Jumlah sesi yang dijumlahkan (maks 5)
-	NetValue int64 `json:"net_value,omitempty"` // Jumlah net asing (RG + NG) 5 sesi terbaru dalam rentang (Rp)
+	NetValue int64 `json:"net_value,omitempty"` // Jumlah net Foreign Investor (RG + NG) 5 sesi terbaru dalam rentang (Rp)
 }
 
 // MarketForeignFlowStocksDataItem is generated from the OpenAPI schema.
 type MarketForeignFlowStocksDataItem struct {
-	Code        string `json:"code,omitempty"`         // Kode saham BEI (4 huruf), kecuali disebut lain
-	ForeignBuy  int64  `json:"foreign_buy,omitempty"`  // Nilai beli investor asing di papan `meta.board` pada sesi itu (Rp)
-	ForeignNet  int64  `json:"foreign_net,omitempty"`  // foreign_buy − foreign_sell (Rp); positif = net beli asing
-	ForeignSell int64  `json:"foreign_sell,omitempty"` // Nilai jual investor asing di papan `meta.board` pada sesi itu (Rp)
+	Code                string `json:"code,omitempty"`                  // Kode saham BEI (4 huruf), kecuali disebut lain
+	ForeignBuy          int64  `json:"foreign_buy,omitempty"`           // Nilai beli Foreign Investor di papan `meta.board` pada sesi itu (Rp)
+	ForeignNet          int64  `json:"foreign_net,omitempty"`           // foreign_buy − foreign_sell (Rp); positif = net beli Foreign Investor
+	ForeignSell         int64  `json:"foreign_sell,omitempty"`          // Nilai jual Foreign Investor di papan `meta.board` pada sesi itu (Rp)
+	ForeignInvestorBuy  int64  `json:"foreign_investor_buy,omitempty"`  // Nilai beli Foreign Investor (Rp); nama baru dari foreign_buy
+	ForeignInvestorSell int64  `json:"foreign_investor_sell,omitempty"` // Nilai jual Foreign Investor (Rp); nama baru dari foreign_sell
+	ForeignInvestorNet  int64  `json:"foreign_investor_net,omitempty"`  // Beli − jual Foreign Investor (Rp); nama baru dari foreign_net
 }
 
 // MarketFlowData is generated from the OpenAPI schema.
 type MarketFlowData struct {
-	AggressionNet   int64                               `json:"aggression_net,omitempty"`   // haka_value − haki_value (Rp); null bila data agresi tidak tersedia
-	Date            string                              `json:"date,omitempty"`             // Tanggal sesi yang diminta (YYYY-MM-DD)
-	ForeignHistory  []MarketFlowDataForeignHistoryItem  `json:"foreign_history,omitempty"`  // Net asing per sesi, hingga 20 sesi terbaru dalam 30 hari kalender s.d. date, terbaru dulu
-	ForeignMonth    int64                               `json:"foreign_month,omitempty"`    // Jumlah net asing (RG + NG) hingga 20 sesi terbaru dalam 30 hari kalender s.d. date (Rp)
-	ForeignToday    MarketFlowDataForeignToday          `json:"foreign_today,omitempty"`    // Net asing seluruh pasar sesi terbaru ≤ date (RG + NG)
-	ForeignWeek     int64                               `json:"foreign_week,omitempty"`     // Jumlah net asing (RG + NG) 5 sesi terbaru s.d. date (Rp)
-	HakaValue       int64                               `json:"haka_value,omitempty"`       // Σ nilai HAKA saham dalam universe sepanjang sesi (Rp); null bila data agresi tidak tersedia
-	HakiValue       int64                               `json:"haki_value,omitempty"`       // Σ nilai HAKI saham dalam universe sepanjang sesi (Rp); null bila data agresi tidak tersedia
-	TopAccumulation []MarketFlowDataTopAccumulationItem `json:"top_accumulation,omitempty"` // Maks 10 saham dengan net beli asing papan reguler terbesar dalam 30 hari kalender s.d. date
-	TopDistribution []MarketFlowDataTopDistributionItem `json:"top_distribution,omitempty"` // Maks 10 saham dengan net jual asing papan reguler terbesar dalam 30 hari kalender s.d. date
-	Universe        string                              `json:"universe,omitempty"`         // Cakupan saham untuk HAKA/HAKI: IHSG (konstituen resmi pada tanggal itu) atau MARKET (semua saham papan reguler bila daftar konstituen tidak mencakup tanggal itu); null bila data agresi tidak tersedia
+	AggressionNet          int64                                      `json:"aggression_net,omitempty"`           // haka_value − haki_value (Rp); null bila data agresi tidak tersedia
+	Date                   string                                     `json:"date,omitempty"`                     // Tanggal sesi yang diminta (YYYY-MM-DD)
+	ForeignHistory         []MarketFlowDataForeignHistoryItem         `json:"foreign_history,omitempty"`          // Net Foreign Investor per sesi, hingga 20 sesi terbaru dalam 30 hari kalender s.d. date, terbaru dulu
+	ForeignMonth           int64                                      `json:"foreign_month,omitempty"`            // Jumlah net Foreign Investor (RG + NG) hingga 20 sesi terbaru dalam 30 hari kalender s.d. date (Rp)
+	ForeignToday           MarketFlowDataForeignToday                 `json:"foreign_today,omitempty"`            // Net Foreign Investor seluruh pasar sesi terbaru ≤ date (RG + NG)
+	ForeignWeek            int64                                      `json:"foreign_week,omitempty"`             // Jumlah net Foreign Investor (RG + NG) 5 sesi terbaru s.d. date (Rp)
+	HakaValue              int64                                      `json:"haka_value,omitempty"`               // Σ nilai HAKA saham dalam universe sepanjang sesi (Rp); null bila data agresi tidak tersedia
+	HakiValue              int64                                      `json:"haki_value,omitempty"`               // Σ nilai HAKI saham dalam universe sepanjang sesi (Rp); null bila data agresi tidak tersedia
+	TopAccumulation        []MarketFlowDataTopAccumulationItem        `json:"top_accumulation,omitempty"`         // Maks 10 saham dengan net beli Foreign Investor papan reguler terbesar dalam 30 hari kalender s.d. date
+	TopDistribution        []MarketFlowDataTopDistributionItem        `json:"top_distribution,omitempty"`         // Maks 10 saham dengan net jual Foreign Investor papan reguler terbesar dalam 30 hari kalender s.d. date
+	Universe               string                                     `json:"universe,omitempty"`                 // Cakupan saham untuk HAKA/HAKI: IHSG (konstituen resmi pada tanggal itu) atau MARKET (semua saham papan reguler bila daftar konstituen tidak mencakup tanggal itu); null bila data agresi tidak tersedia
+	ForeignInvestorToday   MarketFlowDataForeignInvestorToday         `json:"foreign_investor_today,omitempty"`   // Sama dengan foreign_today (dasar Foreign Investor)
+	ForeignInvestorWeek    int64                                      `json:"foreign_investor_week,omitempty"`    // Sama dengan foreign_week (net Foreign Investor 5 sesi, Rp)
+	ForeignInvestorMonth   int64                                      `json:"foreign_investor_month,omitempty"`   // Sama dengan foreign_month (net Foreign Investor hingga 20 sesi, Rp)
+	ForeignInvestorHistory []MarketFlowDataForeignInvestorHistoryItem `json:"foreign_investor_history,omitempty"` // Sama dengan foreign_history (net Foreign Investor per sesi)
 }
 
 // MarketFlowDataForeignHistoryItem is generated from the OpenAPI schema.
 type MarketFlowDataForeignHistoryItem struct {
 	Date       string `json:"date,omitempty"`        // Tanggal sesi yang diminta (YYYY-MM-DD)
-	NetNego    int64  `json:"net_nego,omitempty"`    // Net asing papan negosiasi sesi itu (Rp)
-	NetRegular int64  `json:"net_regular,omitempty"` // Net asing papan reguler sesi itu (Rp)
-	NetValue   int64  `json:"net_value,omitempty"`   // Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp)
+	NetNego    int64  `json:"net_nego,omitempty"`    // Net Foreign Investor papan negosiasi sesi itu (Rp)
+	NetRegular int64  `json:"net_regular,omitempty"` // Net Foreign Investor papan reguler sesi itu (Rp)
+	NetValue   int64  `json:"net_value,omitempty"`   // Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp)
 }
 
 // MarketFlowDataForeignToday is generated from the OpenAPI schema.
 type MarketFlowDataForeignToday struct {
 	Date       string `json:"date,omitempty"`        // Tanggal sesi yang diminta (YYYY-MM-DD)
-	NetNego    int64  `json:"net_nego,omitempty"`    // Net asing papan negosiasi sesi itu (Rp)
-	NetRegular int64  `json:"net_regular,omitempty"` // Net asing papan reguler sesi itu (Rp)
-	NetValue   int64  `json:"net_value,omitempty"`   // Net asing sesi itu, papan reguler + negosiasi: nilai beli asing − jual asing (Rp)
+	NetNego    int64  `json:"net_nego,omitempty"`    // Net Foreign Investor papan negosiasi sesi itu (Rp)
+	NetRegular int64  `json:"net_regular,omitempty"` // Net Foreign Investor papan reguler sesi itu (Rp)
+	NetValue   int64  `json:"net_value,omitempty"`   // Net Foreign Investor sesi itu, papan reguler + negosiasi: nilai beli − jual Foreign Investor (Rp)
 }
 
 // MarketFlowDataTopAccumulationItem is generated from the OpenAPI schema.
@@ -577,7 +588,7 @@ type MarketFlowDataTopAccumulationItem struct {
 	Code      string  `json:"code,omitempty"`       // Kode saham BEI (4 huruf), kecuali disebut lain
 	Name      string  `json:"name,omitempty"`       // Nama emiten; string kosong bila tidak ada di daftar saham
 	Price     int64   `json:"price,omitempty"`      // Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu
-	Value     int64   `json:"value,omitempty"`      // Net beli asing kumulatif saham ini di seluruh rentang (Rp, positif)
+	Value     int64   `json:"value,omitempty"`      // Net beli Foreign Investor kumulatif saham ini di seluruh rentang (Rp, positif)
 }
 
 // MarketFlowDataTopDistributionItem is generated from the OpenAPI schema.
@@ -586,7 +597,23 @@ type MarketFlowDataTopDistributionItem struct {
 	Code      string  `json:"code,omitempty"`       // Kode saham BEI (4 huruf), kecuali disebut lain
 	Name      string  `json:"name,omitempty"`       // Nama emiten; string kosong bila tidak ada di daftar saham
 	Price     int64   `json:"price,omitempty"`      // Harga penutupan papan reguler pada sesi terakhir rentang (Rp); tidak ada bila saham tanpa data harian sesi itu
-	Value     int64   `json:"value,omitempty"`      // Net jual asing kumulatif saham ini di seluruh rentang, ditulis positif (Rp)
+	Value     int64   `json:"value,omitempty"`      // Net jual Foreign Investor kumulatif saham ini di seluruh rentang, ditulis positif (Rp)
+}
+
+// MarketFlowDataForeignInvestorToday is generated from the OpenAPI schema.
+type MarketFlowDataForeignInvestorToday struct {
+	Date       string `json:"date,omitempty"`        // Tanggal sesi (YYYY-MM-DD)
+	NetNego    int64  `json:"net_nego,omitempty"`    // Net Foreign Investor papan negosiasi (Rp)
+	NetRegular int64  `json:"net_regular,omitempty"` // Net Foreign Investor papan reguler (Rp)
+	NetValue   int64  `json:"net_value,omitempty"`   // Net Foreign Investor sesi itu, RG + NG (Rp)
+}
+
+// MarketFlowDataForeignInvestorHistoryItem is generated from the OpenAPI schema.
+type MarketFlowDataForeignInvestorHistoryItem struct {
+	Date       string `json:"date,omitempty"`        // Tanggal sesi (YYYY-MM-DD)
+	NetNego    int64  `json:"net_nego,omitempty"`    // Net Foreign Investor papan negosiasi (Rp)
+	NetRegular int64  `json:"net_regular,omitempty"` // Net Foreign Investor papan reguler (Rp)
+	NetValue   int64  `json:"net_value,omitempty"`   // Net Foreign Investor sesi itu, RG + NG (Rp)
 }
 
 // MarketActionData is generated from the OpenAPI schema.
@@ -895,12 +922,15 @@ type StocksSymbolCorporateActionsDataItemDetails struct {
 
 // StocksSymbolForeignFlowDataItem is generated from the OpenAPI schema.
 type StocksSymbolForeignFlowDataItem struct {
-	Close         int64  `json:"close,omitempty"`          // Harga penutupan sesi (Rp); dengan board=ALL diambil dari papan reguler, 0 bila hari itu hanya ada data NG
-	CumulativeNet int64  `json:"cumulative_net,omitempty"` // Akumulasi foreign_net dari baris pertama rentang sampai tanggal ini (Rp)
-	Date          string `json:"date,omitempty"`           // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	ForeignBuy    int64  `json:"foreign_buy,omitempty"`    // Nilai beli investor asing (Rp)
-	ForeignNet    int64  `json:"foreign_net,omitempty"`    // Nilai beli asing − jual asing (Rp); positif = net beli asing
-	ForeignSell   int64  `json:"foreign_sell,omitempty"`   // Nilai jual investor asing (Rp)
+	Close               int64  `json:"close,omitempty"`                 // Harga penutupan sesi (Rp); dengan board=ALL diambil dari papan reguler, 0 bila hari itu hanya ada data NG
+	CumulativeNet       int64  `json:"cumulative_net,omitempty"`        // Akumulasi foreign_net dari baris pertama rentang sampai tanggal ini (Rp)
+	Date                string `json:"date,omitempty"`                  // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	ForeignBuy          int64  `json:"foreign_buy,omitempty"`           // Nilai beli Foreign Investor (Rp)
+	ForeignNet          int64  `json:"foreign_net,omitempty"`           // Nilai beli − jual Foreign Investor (Rp); positif = net beli Foreign Investor
+	ForeignSell         int64  `json:"foreign_sell,omitempty"`          // Nilai jual Foreign Investor (Rp)
+	ForeignInvestorBuy  int64  `json:"foreign_investor_buy,omitempty"`  // Nilai beli Foreign Investor (Rp); nama baru dari foreign_buy
+	ForeignInvestorSell int64  `json:"foreign_investor_sell,omitempty"` // Nilai jual Foreign Investor (Rp); nama baru dari foreign_sell
+	ForeignInvestorNet  int64  `json:"foreign_investor_net,omitempty"`  // Beli − jual Foreign Investor (Rp); nama baru dari foreign_net
 }
 
 // StocksSymbolTechnicalData is generated from the OpenAPI schema.
@@ -1034,10 +1064,12 @@ type StocksSymbolTradesSummaryData struct {
 
 // StocksSymbolTradesSummaryDataInvestors is generated from the OpenAPI schema.
 type StocksSymbolTradesSummaryDataInvestors struct {
-	DomesticBuy  int64 `json:"domestic_buy,omitempty"`  // Nilai beli investor domestik (Rp)
-	DomesticSell int64 `json:"domestic_sell,omitempty"` // Nilai jual investor domestik (Rp)
-	ForeignBuy   int64 `json:"foreign_buy,omitempty"`   // Nilai beli investor asing (Rp)
-	ForeignSell  int64 `json:"foreign_sell,omitempty"`  // Nilai jual investor asing (Rp)
+	DomesticBuy         int64 `json:"domestic_buy,omitempty"`          // Nilai beli investor domestik (Rp)
+	DomesticSell        int64 `json:"domestic_sell,omitempty"`         // Nilai jual investor domestik (Rp)
+	ForeignBuy          int64 `json:"foreign_buy,omitempty"`           // Nilai beli Foreign Investor (Rp)
+	ForeignSell         int64 `json:"foreign_sell,omitempty"`          // Nilai jual Foreign Investor (Rp)
+	ForeignInvestorBuy  int64 `json:"foreign_investor_buy,omitempty"`  // Nilai beli Foreign Investor (Rp); nama baru dari foreign_buy
+	ForeignInvestorSell int64 `json:"foreign_investor_sell,omitempty"` // Nilai jual Foreign Investor (Rp); nama baru dari foreign_sell
 }
 
 // StocksSymbolTradesSummaryDataLevelsItem is generated from the OpenAPI schema.
@@ -1169,41 +1201,43 @@ type StocksSymbolBrokersSummaryData struct {
 	Phase      string                                      `json:"phase,omitempty"`       // Fase dari 3 net buyer vs 3 net seller teratas: AKUMULASI (net beli 3 teratas > 110% net jual 3 teratas), DISTRIBUSI (kebalikannya), selain itu NETRAL
 	Sellers    int64                                       `json:"sellers,omitempty"`     // Jumlah broker net jual yang dikembalikan di top_sell (setelah filter brokers dan top)
 	To         string                                      `json:"to,omitempty"`          // Akhir rentang data, WIB (YYYY-MM-DD, inklusif)
-	TopBuy     []StocksSymbolBrokersSummaryDataTopBuyItem  `json:"top_buy,omitempty"`     // Broker net beli (net_value > 0), urut net_value terbesar; hanya ada bila side ≠ sell. Bila investor=foreign/domestic, angka hanya transaksi nasabah asing/domestik broker itu
+	TopBuy     []StocksSymbolBrokersSummaryDataTopBuyItem  `json:"top_buy,omitempty"`     // Broker net beli (net_value > 0), urut net_value terbesar; hanya ada bila side ≠ sell. Bila investor=foreign/domestic, angka hanya transaksi Foreign Investor/investor domestik broker itu
 	TopSell    []StocksSymbolBrokersSummaryDataTopSellItem `json:"top_sell,omitempty"`    // Broker net jual (net_value < 0), urut net_value paling negatif; hanya ada bila side ≠ buy
 	TotalValue int64                                       `json:"total_value,omitempty"` // Total nilai transaksi saham di rentang (Rp, papan RG) = jumlah nilai beli semua broker, sesuai filter investor; tidak terpengaruh filter brokers
 }
 
 // StocksSymbolBrokersSummaryDataTopBuyItem is generated from the OpenAPI schema.
 type StocksSymbolBrokersSummaryDataTopBuyItem struct {
-	Broker    string  `json:"broker,omitempty"`     // Kode anggota bursa (broker), 2 huruf
-	BuyAvg    float64 `json:"buy_avg,omitempty"`    // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
-	BuyFreq   int64   `json:"buy_freq,omitempty"`   // Jumlah transaksi beli (kali)
-	BuyLots   int64   `json:"buy_lots,omitempty"`   // Total lot dibeli broker ini di rentang
-	BuyValue  int64   `json:"buy_value,omitempty"`  // Nilai beli broker ini di rentang (Rp, papan RG)
-	IsForeign bool    `json:"is_foreign,omitempty"` // true bila broker tergolong broker asing (daftar broker asing PTB)
-	NetLots   int64   `json:"net_lots,omitempty"`   // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
-	NetValue  int64   `json:"net_value,omitempty"`  // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
-	SellAvg   float64 `json:"sell_avg,omitempty"`   // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
-	SellFreq  int64   `json:"sell_freq,omitempty"`  // Jumlah transaksi jual (kali)
-	SellLots  int64   `json:"sell_lots,omitempty"`  // Total lot dijual broker ini di rentang
-	SellValue int64   `json:"sell_value,omitempty"` // Nilai jual broker ini di rentang (Rp, papan RG)
+	Broker          string  `json:"broker,omitempty"`            // Kode anggota bursa (broker), 2 huruf
+	BuyAvg          float64 `json:"buy_avg,omitempty"`           // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
+	BuyFreq         int64   `json:"buy_freq,omitempty"`          // Jumlah transaksi beli (kali)
+	BuyLots         int64   `json:"buy_lots,omitempty"`          // Total lot dibeli broker ini di rentang
+	BuyValue        int64   `json:"buy_value,omitempty"`         // Nilai beli broker ini di rentang (Rp, papan RG)
+	IsForeign       bool    `json:"is_foreign,omitempty"`        // true bila broker tergolong Foreign Broker (daftar Foreign Broker PTB, dasar kepemilikan)
+	NetLots         int64   `json:"net_lots,omitempty"`          // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
+	NetValue        int64   `json:"net_value,omitempty"`         // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
+	SellAvg         float64 `json:"sell_avg,omitempty"`          // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
+	SellFreq        int64   `json:"sell_freq,omitempty"`         // Jumlah transaksi jual (kali)
+	SellLots        int64   `json:"sell_lots,omitempty"`         // Total lot dijual broker ini di rentang
+	SellValue       int64   `json:"sell_value,omitempty"`        // Nilai jual broker ini di rentang (Rp, papan RG)
+	IsForeignBroker bool    `json:"is_foreign_broker,omitempty"` // true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign
 }
 
 // StocksSymbolBrokersSummaryDataTopSellItem is generated from the OpenAPI schema.
 type StocksSymbolBrokersSummaryDataTopSellItem struct {
-	Broker    string  `json:"broker,omitempty"`     // Kode anggota bursa (broker), 2 huruf
-	BuyAvg    float64 `json:"buy_avg,omitempty"`    // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
-	BuyFreq   int64   `json:"buy_freq,omitempty"`   // Jumlah transaksi beli (kali)
-	BuyLots   int64   `json:"buy_lots,omitempty"`   // Total lot dibeli broker ini di rentang
-	BuyValue  int64   `json:"buy_value,omitempty"`  // Nilai beli broker ini di rentang (Rp, papan RG)
-	IsForeign bool    `json:"is_foreign,omitempty"` // true bila broker tergolong broker asing (daftar broker asing PTB)
-	NetLots   int64   `json:"net_lots,omitempty"`   // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
-	NetValue  int64   `json:"net_value,omitempty"`  // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
-	SellAvg   float64 `json:"sell_avg,omitempty"`   // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
-	SellFreq  int64   `json:"sell_freq,omitempty"`  // Jumlah transaksi jual (kali)
-	SellLots  int64   `json:"sell_lots,omitempty"`  // Total lot dijual broker ini di rentang
-	SellValue int64   `json:"sell_value,omitempty"` // Nilai jual broker ini di rentang (Rp, papan RG)
+	Broker          string  `json:"broker,omitempty"`            // Kode anggota bursa (broker), 2 huruf
+	BuyAvg          float64 `json:"buy_avg,omitempty"`           // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
+	BuyFreq         int64   `json:"buy_freq,omitempty"`          // Jumlah transaksi beli (kali)
+	BuyLots         int64   `json:"buy_lots,omitempty"`          // Total lot dibeli broker ini di rentang
+	BuyValue        int64   `json:"buy_value,omitempty"`         // Nilai beli broker ini di rentang (Rp, papan RG)
+	IsForeign       bool    `json:"is_foreign,omitempty"`        // true bila broker tergolong Foreign Broker (daftar Foreign Broker PTB, dasar kepemilikan)
+	NetLots         int64   `json:"net_lots,omitempty"`          // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
+	NetValue        int64   `json:"net_value,omitempty"`         // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
+	SellAvg         float64 `json:"sell_avg,omitempty"`          // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
+	SellFreq        int64   `json:"sell_freq,omitempty"`         // Jumlah transaksi jual (kali)
+	SellLots        int64   `json:"sell_lots,omitempty"`         // Total lot dijual broker ini di rentang
+	SellValue       int64   `json:"sell_value,omitempty"`        // Nilai jual broker ini di rentang (Rp, papan RG)
+	IsForeignBroker bool    `json:"is_foreign_broker,omitempty"` // true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign
 }
 
 // StocksSymbolBrokersNetPositionDataItem is generated from the OpenAPI schema.
@@ -1220,45 +1254,49 @@ type StocksSymbolBrokersNetPositionDataItem struct {
 
 // StocksSymbolBrokersFlowData is generated from the OpenAPI schema.
 type StocksSymbolBrokersFlowData struct {
-	ForeignNet int64                                    `json:"foreign_net,omitempty"` // Jumlah net_value semua broker asing di rentang (Rp, papan RG); positif = net beli
-	From       string                                   `json:"from,omitempty"`        // Awal rentang data, WIB (YYYY-MM-DD, inklusif)
-	LocalNet   int64                                    `json:"local_net,omitempty"`   // Jumlah net_value semua broker non-asing di rentang (Rp, papan RG); positif = net beli
-	Phase      string                                   `json:"phase,omitempty"`       // Fase dari 3 net buyer vs 3 net seller teratas: AKUMULASI (net beli 3 teratas > 110% net jual 3 teratas), DISTRIBUSI (kebalikannya), selain itu NETRAL
-	To         string                                   `json:"to,omitempty"`          // Akhir rentang data, WIB (YYYY-MM-DD, inklusif)
-	TopBuy     []StocksSymbolBrokersFlowDataTopBuyItem  `json:"top_buy,omitempty"`     // Broker net beli teratas (maks `top`), urut net_value terbesar
-	TopSell    []StocksSymbolBrokersFlowDataTopSellItem `json:"top_sell,omitempty"`    // Broker net jual teratas (maks `top`), urut net_value paling negatif
+	ForeignNet          int64                                    `json:"foreign_net,omitempty"`            // Jumlah net_value semua Foreign Broker di rentang (Rp, papan RG); positif = net beli
+	From                string                                   `json:"from,omitempty"`                   // Awal rentang data, WIB (YYYY-MM-DD, inklusif)
+	LocalNet            int64                                    `json:"local_net,omitempty"`              // Jumlah net_value semua broker non-Foreign Broker di rentang (Rp, papan RG); positif = net beli
+	Phase               string                                   `json:"phase,omitempty"`                  // Fase dari 3 net buyer vs 3 net seller teratas: AKUMULASI (net beli 3 teratas > 110% net jual 3 teratas), DISTRIBUSI (kebalikannya), selain itu NETRAL
+	To                  string                                   `json:"to,omitempty"`                     // Akhir rentang data, WIB (YYYY-MM-DD, inklusif)
+	TopBuy              []StocksSymbolBrokersFlowDataTopBuyItem  `json:"top_buy,omitempty"`                // Broker net beli teratas (maks `top`), urut net_value terbesar
+	TopSell             []StocksSymbolBrokersFlowDataTopSellItem `json:"top_sell,omitempty"`               // Broker net jual teratas (maks `top`), urut net_value paling negatif
+	ForeignBrokerNet    int64                                    `json:"foreign_broker_net,omitempty"`     // Jumlah net_value semua Foreign Broker (Rp, papan RG); nama baru dari foreign_net
+	NonForeignBrokerNet int64                                    `json:"non_foreign_broker_net,omitempty"` // Jumlah net_value broker selain Foreign Broker (Rp, papan RG); nama baru dari local_net
 }
 
 // StocksSymbolBrokersFlowDataTopBuyItem is generated from the OpenAPI schema.
 type StocksSymbolBrokersFlowDataTopBuyItem struct {
-	Broker    string  `json:"broker,omitempty"`     // Kode anggota bursa (broker), 2 huruf
-	BuyAvg    float64 `json:"buy_avg,omitempty"`    // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
-	BuyFreq   int64   `json:"buy_freq,omitempty"`   // Jumlah transaksi beli (kali)
-	BuyLots   int64   `json:"buy_lots,omitempty"`   // Total lot dibeli broker ini di rentang
-	BuyValue  int64   `json:"buy_value,omitempty"`  // Nilai beli broker ini di rentang (Rp, papan RG)
-	IsForeign bool    `json:"is_foreign,omitempty"` // true bila broker tergolong broker asing
-	NetLots   int64   `json:"net_lots,omitempty"`   // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
-	NetValue  int64   `json:"net_value,omitempty"`  // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
-	SellAvg   float64 `json:"sell_avg,omitempty"`   // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
-	SellFreq  int64   `json:"sell_freq,omitempty"`  // Jumlah transaksi jual (kali)
-	SellLots  int64   `json:"sell_lots,omitempty"`  // Total lot dijual broker ini di rentang
-	SellValue int64   `json:"sell_value,omitempty"` // Nilai jual broker ini di rentang (Rp, papan RG)
+	Broker          string  `json:"broker,omitempty"`            // Kode anggota bursa (broker), 2 huruf
+	BuyAvg          float64 `json:"buy_avg,omitempty"`           // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
+	BuyFreq         int64   `json:"buy_freq,omitempty"`          // Jumlah transaksi beli (kali)
+	BuyLots         int64   `json:"buy_lots,omitempty"`          // Total lot dibeli broker ini di rentang
+	BuyValue        int64   `json:"buy_value,omitempty"`         // Nilai beli broker ini di rentang (Rp, papan RG)
+	IsForeign       bool    `json:"is_foreign,omitempty"`        // true bila broker tergolong Foreign Broker
+	NetLots         int64   `json:"net_lots,omitempty"`          // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
+	NetValue        int64   `json:"net_value,omitempty"`         // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
+	SellAvg         float64 `json:"sell_avg,omitempty"`          // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
+	SellFreq        int64   `json:"sell_freq,omitempty"`         // Jumlah transaksi jual (kali)
+	SellLots        int64   `json:"sell_lots,omitempty"`         // Total lot dijual broker ini di rentang
+	SellValue       int64   `json:"sell_value,omitempty"`        // Nilai jual broker ini di rentang (Rp, papan RG)
+	IsForeignBroker bool    `json:"is_foreign_broker,omitempty"` // true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign
 }
 
 // StocksSymbolBrokersFlowDataTopSellItem is generated from the OpenAPI schema.
 type StocksSymbolBrokersFlowDataTopSellItem struct {
-	Broker    string  `json:"broker,omitempty"`     // Kode anggota bursa (broker), 2 huruf
-	BuyAvg    float64 `json:"buy_avg,omitempty"`    // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
-	BuyFreq   int64   `json:"buy_freq,omitempty"`   // Jumlah transaksi beli (kali)
-	BuyLots   int64   `json:"buy_lots,omitempty"`   // Total lot dibeli broker ini di rentang
-	BuyValue  int64   `json:"buy_value,omitempty"`  // Nilai beli broker ini di rentang (Rp, papan RG)
-	IsForeign bool    `json:"is_foreign,omitempty"` // true bila broker tergolong broker asing
-	NetLots   int64   `json:"net_lots,omitempty"`   // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
-	NetValue  int64   `json:"net_value,omitempty"`  // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
-	SellAvg   float64 `json:"sell_avg,omitempty"`   // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
-	SellFreq  int64   `json:"sell_freq,omitempty"`  // Jumlah transaksi jual (kali)
-	SellLots  int64   `json:"sell_lots,omitempty"`  // Total lot dijual broker ini di rentang
-	SellValue int64   `json:"sell_value,omitempty"` // Nilai jual broker ini di rentang (Rp, papan RG)
+	Broker          string  `json:"broker,omitempty"`            // Kode anggota bursa (broker), 2 huruf
+	BuyAvg          float64 `json:"buy_avg,omitempty"`           // Harga rata-rata beli: nilai beli ÷ volume beli (Rp); 0 bila tidak ada beli
+	BuyFreq         int64   `json:"buy_freq,omitempty"`          // Jumlah transaksi beli (kali)
+	BuyLots         int64   `json:"buy_lots,omitempty"`          // Total lot dibeli broker ini di rentang
+	BuyValue        int64   `json:"buy_value,omitempty"`         // Nilai beli broker ini di rentang (Rp, papan RG)
+	IsForeign       bool    `json:"is_foreign,omitempty"`        // true bila broker tergolong Foreign Broker
+	NetLots         int64   `json:"net_lots,omitempty"`          // Lot beli − lot jual broker ini di rentang (1 lot = 100 lembar)
+	NetValue        int64   `json:"net_value,omitempty"`         // Nilai beli − nilai jual broker ini di rentang (Rp, papan RG); positif = net beli
+	SellAvg         float64 `json:"sell_avg,omitempty"`          // Harga rata-rata jual: nilai jual ÷ volume jual (Rp); 0 bila tidak ada jual
+	SellFreq        int64   `json:"sell_freq,omitempty"`         // Jumlah transaksi jual (kali)
+	SellLots        int64   `json:"sell_lots,omitempty"`         // Total lot dijual broker ini di rentang
+	SellValue       int64   `json:"sell_value,omitempty"`        // Nilai jual broker ini di rentang (Rp, papan RG)
+	IsForeignBroker bool    `json:"is_foreign_broker,omitempty"` // true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign
 }
 
 // StocksSymbolBrokersInventoryDataItem is generated from the OpenAPI schema.
@@ -1296,10 +1334,11 @@ type BrokersTopData struct {
 
 // BrokersTopDataItemsItem is generated from the OpenAPI schema.
 type BrokersTopDataItemsItem struct {
-	Code  string `json:"code,omitempty"`  // Kode saham BEI (4 huruf), kecuali disebut lain
-	Name  string `json:"name,omitempty"`  // Nama
-	Type  string `json:"type,omitempty"`  // all, foreign, atau domestic
-	Value int64  `json:"value,omitempty"` // Nilai transaksi (Rp)
+	Code            string `json:"code,omitempty"`              // Kode saham BEI (4 huruf), kecuali disebut lain
+	Name            string `json:"name,omitempty"`              // Nama
+	Type            string `json:"type,omitempty"`              // all, foreign, atau domestic
+	Value           int64  `json:"value,omitempty"`             // Nilai transaksi (Rp)
+	IsForeignBroker bool   `json:"is_foreign_broker,omitempty"` // true bila kode ada di daftar Foreign Broker (FOREIGN_BROKER); nama baru dari is_foreign
 }
 
 // BrokersCodeActivityDataItem is generated from the OpenAPI schema.
@@ -1390,20 +1429,21 @@ type ScreenerBrokersDataBrokerGroupsItem struct {
 
 // ScreenerBrokersDataResultsItem is generated from the OpenAPI schema.
 type ScreenerBrokersDataResultsItem struct {
-	Symbol                  string                                      `json:"symbol,omitempty"`                  // Kode saham BEI (4 huruf)
-	StartDate               string                                      `json:"startDate,omitempty"`               // Awal rentang
-	EndDate                 string                                      `json:"endDate,omitempty"`                 // Akhir rentang
-	DaysCount               int64                                       `json:"daysCount,omitempty"`               // Jumlah hari bursa dalam rentang
-	Status                  string                                      `json:"status,omitempty"`                  // Status
-	Brokers                 []ScreenerBrokersDataResultsItemBrokersItem `json:"brokers,omitempty"`                 // Broker teratas saham ini
-	BestBroker              string                                      `json:"bestBroker,omitempty"`              // Broker dengan akumulasi terbesar
-	BestBrokerLastValue     int64                                       `json:"bestBrokerLastValue,omitempty"`     // Net hari terakhir broker teratas (Rp)
-	BestBrokerAvgValue      float64                                     `json:"bestBrokerAvgValue,omitempty"`      // Net rata-rata broker teratas (Rp)
-	BestBrokerRelativeValue float64                                     `json:"bestBrokerRelativeValue,omitempty"` // Hari terakhir dibanding rata-rata, broker teratas
-	IsBestBrokerForeign     bool                                        `json:"isBestBrokerForeign,omitempty"`     // Broker teratas adalah broker asing
-	TotalSumBuyValue        int64                                       `json:"totalSumBuyValue,omitempty"`        // Total beli semua broker (Rp)
-	TotalSumSellValue       int64                                       `json:"totalSumSellValue,omitempty"`       // Total jual semua broker (Rp)
-	TotalDiffValue          int64                                       `json:"totalDiffValue,omitempty"`          // Total beli dikurangi jual (Rp)
+	Symbol                    string                                      `json:"symbol,omitempty"`                    // Kode saham BEI (4 huruf)
+	StartDate                 string                                      `json:"startDate,omitempty"`                 // Awal rentang
+	EndDate                   string                                      `json:"endDate,omitempty"`                   // Akhir rentang
+	DaysCount                 int64                                       `json:"daysCount,omitempty"`                 // Jumlah hari bursa dalam rentang
+	Status                    string                                      `json:"status,omitempty"`                    // Status
+	Brokers                   []ScreenerBrokersDataResultsItemBrokersItem `json:"brokers,omitempty"`                   // Broker teratas saham ini
+	BestBroker                string                                      `json:"bestBroker,omitempty"`                // Broker dengan akumulasi terbesar
+	BestBrokerLastValue       int64                                       `json:"bestBrokerLastValue,omitempty"`       // Net hari terakhir broker teratas (Rp)
+	BestBrokerAvgValue        float64                                     `json:"bestBrokerAvgValue,omitempty"`        // Net rata-rata broker teratas (Rp)
+	BestBrokerRelativeValue   float64                                     `json:"bestBrokerRelativeValue,omitempty"`   // Hari terakhir dibanding rata-rata, broker teratas
+	IsBestBrokerForeign       bool                                        `json:"isBestBrokerForeign,omitempty"`       // Broker teratas adalah Foreign Broker
+	TotalSumBuyValue          int64                                       `json:"totalSumBuyValue,omitempty"`          // Total beli semua broker (Rp)
+	TotalSumSellValue         int64                                       `json:"totalSumSellValue,omitempty"`         // Total jual semua broker (Rp)
+	TotalDiffValue            int64                                       `json:"totalDiffValue,omitempty"`            // Total beli dikurangi jual (Rp)
+	IsBestBrokerForeignBroker bool                                        `json:"isBestBrokerForeignBroker,omitempty"` // Broker teratas ada di daftar Foreign Broker; nama baru dari isBestBrokerForeign
 }
 
 // ScreenerBrokersDataResultsItemBrokersItem is generated from the OpenAPI schema.
@@ -1831,7 +1871,7 @@ func (p *ReferenceStocksParams) values() url.Values {
 
 // ReferenceBrokersParams are the query parameters of GET /reference/brokers.
 type ReferenceBrokersParams struct {
-	Type   string `query:"type"`   // Filter jenis broker: all, foreign (asing), local (lokal) (all|foreign|local)
+	Type   string `query:"type"`   // Filter jenis broker: all, foreign (Foreign Broker), local (bukan Foreign Broker) (all|foreign|local)
 	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
@@ -2056,7 +2096,7 @@ func (p *MarketForeignFlowParams) values() url.Values {
 // MarketForeignFlowStocksParams are the query parameters of GET /market/foreign-flow/stocks.
 type MarketForeignFlowStocksParams struct {
 	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Side   string `query:"side"`   // Filter: all, accumulation (net beli asing > 0), distribution (net jual asing, foreign_net < 0) (all|accumulation|distribution)
+	Side   string `query:"side"`   // Filter: all, accumulation (net beli Foreign Investor > 0), distribution (net jual Foreign Investor, foreign_net < 0) (all|accumulation|distribution)
 	Order  string `query:"order"`  // Arah urutan (asc|desc)
 	Board  string `query:"board"`  // Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web) (RG|NG|ALL)
 	Limit  *int64 `query:"limit"`  // Baris per halaman
@@ -2868,7 +2908,7 @@ type StocksSymbolBrokersSummaryParams struct {
 	Period   string `query:"period"`   // Periode relatif; diabaikan bila from/to diisi (1d|5d|1m|3m|6m|ytd|1y)
 	From     string `query:"from"`     // Awal rentang (YYYY-MM-DD, inklusif)
 	To       string `query:"to"`       // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
-	Investor string `query:"investor"` // Sisi nasabah yang dihitung: all (semua), foreign (nasabah asing), domestic (nasabah domestik) (all|foreign|domestic)
+	Investor string `query:"investor"` // Sisi nasabah yang dihitung: all (semua), foreign (Foreign Investor, tipe investor; bukan Foreign Broker), domestic (investor domestik) (all|foreign|domestic)
 	Brokers  string `query:"brokers"`  // Filter kode broker dipisah koma
 	Side     string `query:"side"`     // both = top_buy dan top_sell, buy = hanya top_buy, sell = hanya top_sell (both|buy|sell)
 	Top      *int64 `query:"top"`      // Jumlah broker per sisi (0 = semua)
@@ -3019,7 +3059,7 @@ func (p *BrokersForeignParams) values() url.Values {
 
 // BrokersTopParams are the query parameters of GET /brokers/top.
 type BrokersTopParams struct {
-	Type   string `query:"type"`   // Jenis broker: asing (daftar `/brokers/foreign`) atau domestik (all|foreign|domestic)
+	Type   string `query:"type"`   // Jenis broker: foreign = Foreign Broker (daftar `/brokers/foreign`), domestic = bukan Foreign Broker (all|foreign|domestic)
 	Days   *int64 `query:"days"`   // Jumlah hari bursa terakhir yang sudah selesai (1|5|20)
 	Limit  *int64 `query:"limit"`  // Jumlah broker
 	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
@@ -3602,18 +3642,18 @@ func (s *MarketService) NetFlow(ctx context.Context, params *MarketNetFlowParams
 	return do[MarketNetFlowData](s.c, ctx, "GET", "/market/net-flow", params.values(), nil, opts...)
 }
 
-// ForeignFlow calls GET /market/foreign-flow — Aliran asing seluruh pasar
+// ForeignFlow calls GET /market/foreign-flow — Aliran Foreign Investor seluruh pasar
 //
-// Net asing = beli asing − jual asing, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (sama dengan menu stalker di web). Rentang maks 100 hari.
+// Net Foreign Investor = beli − jual Foreign Investor, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (dasar Foreign Investor, tipe investor pada tiap transaksi; sama dengan mode Investor di menu Stalker web). Rentang maks 100 hari.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MarketService) ForeignFlow(ctx context.Context, params *MarketForeignFlowParams, opts ...RequestOption) (*Response[MarketForeignFlowData], error) {
 	return do[MarketForeignFlowData](s.c, ctx, "GET", "/market/foreign-flow", params.values(), nil, opts...)
 }
 
-// ForeignFlowStocks calls GET /market/foreign-flow/stocks — Net asing per saham (semua saham)
+// ForeignFlowStocks calls GET /market/foreign-flow/stocks — Net Foreign Investor per saham (semua saham)
 //
-// Default papan reguler (RG). `board=ALL` menjumlah RG + NG, sehingga total semua baris sama dengan net asing harian di web.
+// Default papan reguler (RG). `board=ALL` menjumlah RG + NG, sehingga total semua baris sama dengan net Foreign Investor harian di web.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MarketService) ForeignFlowStocks(ctx context.Context, params *MarketForeignFlowStocksParams, opts ...RequestOption) (*Response[[]MarketForeignFlowStocksDataItem], error) {
@@ -3625,9 +3665,9 @@ func (s *MarketService) ForeignFlowStocksIter(ctx context.Context, params *Marke
 	return paginate[MarketForeignFlowStocksDataItem](s.c, ctx, "/market/foreign-flow/stocks", params.values(), opts...)
 }
 
-// Flow calls GET /market/flow — Market Flow: net agresi & net asing hari ini
+// Flow calls GET /market/flow — Market Flow: net agresi & net Foreign Investor hari ini
 //
-// Agresi dari IHSG flow sesi tersimpan (null bila belum ada); net asing RG + NG.
+// Agresi dari IHSG flow sesi tersimpan (null bila belum ada); net Foreign Investor RG + NG.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MarketService) Flow(ctx context.Context, params *MarketFlowParams, opts ...RequestOption) (*Response[MarketFlowData], error) {
@@ -3804,7 +3844,7 @@ func (s *StocksService) CorporateActionsIter(ctx context.Context, symbol string,
 	return paginate[StocksSymbolCorporateActionsDataItem](s.c, ctx, "/stocks/"+url.PathEscape(symbol)+"/corporate-actions", params.values(), opts...)
 }
 
-// ForeignFlow calls GET /stocks/{symbol}/foreign-flow — Aliran asing satu saham
+// ForeignFlow calls GET /stocks/{symbol}/foreign-flow — Aliran Foreign Investor satu saham
 //
 // Default papan reguler (RG). `board=ALL` = RG + NG per tanggal (close dari RG).
 //
@@ -3942,7 +3982,7 @@ func (s *StocksService) HeatmapIter(ctx context.Context, symbol string, params *
 
 // BrokersSummary calls GET /stocks/{symbol}/brokers/summary — Broker summary
 //
-// Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`.
+// Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) BrokersSummary(ctx context.Context, symbol string, params *StocksSymbolBrokersSummaryParams, opts ...RequestOption) (*Response[StocksSymbolBrokersSummaryData], error) {
@@ -3963,9 +4003,9 @@ func (s *StocksService) BrokersNetPositionIter(ctx context.Context, symbol strin
 	return paginate[StocksSymbolBrokersNetPositionDataItem](s.c, ctx, "/stocks/"+url.PathEscape(symbol)+"/brokers/net-position", params.values(), opts...)
 }
 
-// BrokersFlow calls GET /stocks/{symbol}/brokers/flow — Broker Flow: net per broker, fase, asing vs lokal
+// BrokersFlow calls GET /stocks/{symbol}/brokers/flow — Broker Flow: net per broker, fase, Foreign Broker vs broker lain
 //
-// Hanya papan reguler (RG), lihat `meta.board`.
+// Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) BrokersFlow(ctx context.Context, symbol string, params *StocksSymbolBrokersFlowParams, opts ...RequestOption) (*Response[StocksSymbolBrokersFlowData], error) {
@@ -4014,9 +4054,9 @@ func (c *Client) Batch(ctx context.Context, body BatchRequest, params *BatchPara
 // BrokersService groups the endpoints under /brokers.
 type BrokersService struct{ c *Client }
 
-// Foreign calls GET /brokers/foreign — Daftar kode broker asing yang dipakai perhitungan PTB
+// Foreign calls GET /brokers/foreign — Daftar kode Foreign Broker yang dipakai perhitungan PTB
 //
-// Kode broker yang PTB hitung sebagai asing pada broker summary, net position, dan foreign flow (urut A–Z). Untuk nama dan jenis semua broker: `/reference/brokers?type=foreign`.
+// Daftar Foreign Broker: kode sekuritas yang dikendalikan pihak asing berdasarkan kepemilikan (config FOREIGN_BROKER, urut A–Z). Dipakai untuk `is_foreign_broker`, `/brokers/flow` (`foreign_broker_net`) dan `/brokers/top?type=foreign`. Bukan dasar foreign flow: `/market/foreign-flow` dan `/stocks/{symbol}/foreign-flow` memakai tipe investor (Foreign Investor). Untuk nama dan jenis semua broker: `/reference/brokers?type=foreign`.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *BrokersService) Foreign(ctx context.Context, params *BrokersForeignParams, opts ...RequestOption) (*Response[[]any], error) {
