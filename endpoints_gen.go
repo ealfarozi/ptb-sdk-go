@@ -3602,9 +3602,9 @@ type MarketService struct{ c *Client }
 
 // EOD calls GET /market/eod — OHLCV seluruh saham satu tanggal
 //
-// Satu halaman memuat ±1.000 saham, jadi seluruh pasar = 1 kredit.
+// Satu halaman memuat ±1.000 saham, jadi seluruh pasar = 10 kredit.
 //
-// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+// **Kredit:** 10 kredit per halaman (maks 1.000 baris; satu halaman memuat seluruh pasar)
 func (s *MarketService) EOD(ctx context.Context, params *MarketEODParams, opts ...RequestOption) (*Response[[]MarketEODDataItem], error) {
 	return do[[]MarketEODDataItem](s.c, ctx, "GET", "/market/eod", params.values(), nil, opts...)
 }
@@ -3644,7 +3644,7 @@ func (s *MarketService) NetFlow(ctx context.Context, params *MarketNetFlowParams
 
 // ForeignFlow calls GET /market/foreign-flow — Aliran Foreign Investor seluruh pasar
 //
-// Net Foreign Investor = beli − jual Foreign Investor, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (dasar Foreign Investor, tipe investor pada tiap transaksi; sama dengan mode Investor di menu Stalker web). Rentang maks 100 hari.
+// Net Foreign Investor = beli − jual Foreign Investor, papan reguler + nego (`meta.board` = ALL), dengan rincian `net_regular` dan `net_nego` (dasar Foreign Investor, tipe investor pada tiap transaksi; sama dengan mode Investor di menu Stalker web). Rentang maks 100 hari. Data akhir hari suatu sesi masuk setelah bursa tutup; bila hari bursa yang diminta belum tersedia, `meta.as_of` = sesi terakhir yang dihitung dan `meta.fallback_latest` = true (hari itu tidak diisi angka sesi lain).
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MarketService) ForeignFlow(ctx context.Context, params *MarketForeignFlowParams, opts ...RequestOption) (*Response[MarketForeignFlowData], error) {
@@ -3888,7 +3888,7 @@ func (s *StocksService) Orderbook(ctx context.Context, symbol string, params *St
 
 // Orderflow calls GET /stocks/{symbol}/orderflow — Bar order flow: delta, CVD, VWAP, POC, footprint
 //
-// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 4 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) Orderflow(ctx context.Context, symbol string, params *StocksSymbolOrderflowParams, opts ...RequestOption) (*Response[[]StocksSymbolOrderflowDataItem], error) {
 	return do[[]StocksSymbolOrderflowDataItem](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/orderflow", params.values(), nil, opts...)
 }
@@ -3902,7 +3902,7 @@ func (s *StocksService) OrderflowIter(ctx context.Context, symbol string, params
 //
 // Selama sesi berjalan, kode broker disembunyikan.
 //
-// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 4 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) Trades(ctx context.Context, symbol string, params *StocksSymbolTradesParams, opts ...RequestOption) (*Response[[]StocksSymbolTradesDataItem], error) {
 	return do[[]StocksSymbolTradesDataItem](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/trades", params.values(), nil, opts...)
 }
@@ -3940,7 +3940,7 @@ func (s *StocksService) PressureIter(ctx context.Context, symbol string, params 
 
 // BigTrades calls GET /stocks/{symbol}/big-trades — Big Trade
 //
-// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 1 kredit per halaman
+// **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 4 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) BigTrades(ctx context.Context, symbol string, params *StocksSymbolBigTradesParams, opts ...RequestOption) (*Response[StocksSymbolBigTradesData], error) {
 	return do[StocksSymbolBigTradesData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/big-trades", params.values(), nil, opts...)
 }
@@ -3984,7 +3984,7 @@ func (s *StocksService) HeatmapIter(ctx context.Context, symbol string, params *
 //
 // Hanya sesi yang sudah selesai (kode broker tidak dibuka saat sesi berjalan). Rentang maks 366 hari. Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.
 //
-// **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
+// **Kredit:** 3 kredit per hit
 func (s *StocksService) BrokersSummary(ctx context.Context, symbol string, params *StocksSymbolBrokersSummaryParams, opts ...RequestOption) (*Response[StocksSymbolBrokersSummaryData], error) {
 	return do[StocksSymbolBrokersSummaryData](s.c, ctx, "GET", "/stocks/"+url.PathEscape(symbol)+"/brokers/summary", params.values(), nil, opts...)
 }
@@ -4014,7 +4014,7 @@ func (s *StocksService) BrokersFlow(ctx context.Context, symbol string, params *
 
 // BrokersInventory calls GET /stocks/{symbol}/brokers/inventory — Inventori kumulatif broker (Stalker Inventori)
 //
-// Hanya papan reguler (RG), lihat `meta.board`.
+// Hanya papan reguler (RG), lihat `meta.board`. Data broker suatu sesi tersedia setelah file akhir hari masuk (sekitar 17.00–17.45 WIB). Bila rentang mencakup hari yang belum tersedia, jawaban berakhir di sesi terakhir yang tersedia: `meta.as_of` = sesi terakhir yang dihitung, `meta.fallback_latest` = true bila hari bursa yang diminta belum tersedia.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) BrokersInventory(ctx context.Context, symbol string, params *StocksSymbolBrokersInventoryParams, opts ...RequestOption) (*Response[[]StocksSymbolBrokersInventoryDataItem], error) {
