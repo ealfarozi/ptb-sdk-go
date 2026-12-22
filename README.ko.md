@@ -74,6 +74,8 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 
 페이지당 1 크레딧 요금이 적용되며, 오늘 세션의 체결 데이터(`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`)는 예외입니다: hit당 5 크레딧이며, 한 hit는 최대 1,000건의 체결을 사용합니다(기본값은 최근 1,000건, 또는 `from_time`/`to_time` 안의 최근 체결). 더 오래된 체결은 `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq`로 가져오며 페이지당 5 크레딧입니다. 같은 체결이라도 다시 hit하면 전액 청구됩니다. 이 페이지는 `next_cursor`를 쓰지 않으므로 iterator가 따라가지 않습니다.
 
+기타 요금: 종료된 세션의 trades, Order Flow, Big Trade는 페이지당 4 크레딧, `/market/eod`는 페이지당 10 크레딧, `/stocks/{symbol}/brokers/summary`는 호출당 3 크레딧입니다. 304 응답도 일반 응답과 동일하게 과금됩니다. WebSocket: `trades`/`orderflow`/`bigtrades`/`bookevents`는 초당 5 크레딧, `orderbook`은 초당 1 크레딧, `quote`/`index`/`picks`는 분당 1 크레딧, `heatmap`/`market`은 분당 5 크레딧입니다. 구독 중에는 데이터가 없는 1분마다 채널·종목별로 최소 1 크레딧이 과금되며, 구독이 없는 연결은 15분 후 종료됩니다(`idle_timeout`). 전체 요금표와 크레딧 플랜: https://developers.papertobillion.com/docs/pricing
+
 `ptb.LiveWindows`는 오늘 세션을 1,000건 단위로 과거 방향으로 순회하며 `before_seq`를 자동으로 채웁니다. **페이지당 5 크레딧**이므로 `maxPages`는 필수입니다(1 미만은 1). `has_older`가 false, `next_before_seq`가 null, 상한 도달, 또는 `live_window`가 없는 응답(종료된 세션: 응답 1개)에서 멈춥니다.
 
 ```go
@@ -89,7 +91,7 @@ for res, err := range ptb.LiveWindows[[]ptb.StocksSymbolTradesDataItem](c, ctx, 
 ```go
 a, _ := c.Market.NetFlow(ctx, nil)
 b, _ := c.Market.NetFlow(ctx, nil, ptb.IfNoneMatch(a.ETag))
-if b.NotModified { /* 304, 0 크레딧 */ }
+if b.NotModified { /* 304, 일반 응답과 동일하게 과금 */ }
 ```
 
 `r.RateLimit`에는 `Limit`, `Remaining`, `Reset`이 있습니다.

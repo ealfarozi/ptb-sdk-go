@@ -39,7 +39,7 @@ import (
 )
 
 // Version of this SDK.
-const Version = "0.5.0"
+const Version = "0.5.1"
 
 // DefaultBaseURL is the production REST base URL.
 const DefaultBaseURL = "https://api.papertobillion.com/v1"
@@ -182,7 +182,7 @@ type RateLimit struct {
 	Limit, Remaining, Reset *int64
 }
 
-// Response is a decoded API response. Data is the zero value when NotModified (HTTP 304, 0 Kredit).
+// Response is a decoded API response. Data is the zero value when NotModified (HTTP 304, billed like a full response).
 type Response[T any] struct {
 	Data        T           `json:"data"`
 	Meta        Meta        `json:"meta"`
@@ -203,7 +203,7 @@ type reqOpts struct {
 // RequestOption tunes a single call.
 type RequestOption func(*reqOpts)
 
-// IfNoneMatch sends If-None-Match; a 304 costs 0 Kredit and sets Response.NotModified.
+// IfNoneMatch sends If-None-Match; a 304 is billed like a full response and sets Response.NotModified.
 func IfNoneMatch(etag string) RequestOption { return func(o *reqOpts) { o.ifNoneMatch = etag } }
 
 // IdempotencyKey sets the POST Idempotency-Key (generated automatically when omitted).

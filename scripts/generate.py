@@ -426,7 +426,7 @@ export interface QuotaEstimateBody {
   items: BatchItemRequest[];
 }
 
-/** Body of `batch()`. Item limit depends on the plan (prepaid 10, Dev 25, Pro 50, Business 100). */
+/** Body of `batch()`. Item limit depends on the plan (Starter 10, Builder 25, Scale 50, Business and Enterprise 100). */
 export interface BatchBody {
   items: BatchItemRequest[];
   /** Reject the whole batch (HTTP 402 `max_credits_exceeded`) when the estimated cost is higher. */

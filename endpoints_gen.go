@@ -4044,7 +4044,7 @@ func (c *Client) Compare(ctx context.Context, params *CompareParams, opts ...Req
 
 // Batch calls POST /batch — Banyak request dalam satu panggilan
 //
-// Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow ditagih 5 kredit per item (maks 1.000 trade). Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: prepaid 10, Dev 25, Pro 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
+// Biaya = jumlah biaya tiap item; batch sendiri gratis. Item hari ini untuk data Order Flow ditagih 5 kredit per item (maks 1.000 trade). Kredit ditahan sebesar perkiraan maksimal, item gagal 0 kredit, sisa dikembalikan. Batas item: Starter 10, Builder 25, Scale 50, Business 100. Nilai di params boleh string, angka, atau boolean; objek, array, dan null ditolak.
 //
 // **Kredit:** Batch sendiri gratis; biaya = jumlah biaya tiap item (item gagal 0 kredit)
 func (c *Client) Batch(ctx context.Context, body BatchRequest, params *BatchParams, opts ...RequestOption) (*Response[BatchResult], error) {

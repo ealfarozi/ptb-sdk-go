@@ -74,6 +74,8 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 
 The cost of 1 credit per page applies except for today's session trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): 5 credits per hit. One hit uses at most 1,000 trades (default the latest 1,000, or the latest inside `from_time`/`to_time`). Fetch older trades with `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq`, 5 credits per page. Repeat hits are charged in full even for the same trades. These pages do not use `next_cursor`, so the iterators do not follow them.
 
+Other rates: trades, Order Flow, and Big Trade of a finished session cost 4 credits per page; `/market/eod` 10 credits per page; `/stocks/{symbol}/brokers/summary` 3 credits per hit. A 304 response is billed like a full response. WebSocket: `trades`/`orderflow`/`bigtrades`/`bookevents` 5 credits per second, `orderbook` 1 credit per second, `quote`/`index`/`picks` 1 credit per minute, `heatmap`/`market` 5 credits per minute; while subscribed, every full minute without data still costs at least 1 credit per channel per symbol, and a connection with no subscriptions is closed after 15 minutes (`idle_timeout`). Full rate list and credit plans: https://developers.papertobillion.com/docs/pricing
+
 `ptb.LiveWindows` walks today's session backwards one 1,000-trade window at a time and fills `before_seq` for you. **Each page costs 5 Kredit**, so `maxPages` is required (below 1 means 1). It stops when `has_older` is false, `next_before_seq` is null, the cap is reached, or the response has no `live_window` (finished session: one response only).
 
 ```go
@@ -89,7 +91,7 @@ for res, err := range ptb.LiveWindows[[]ptb.StocksSymbolTradesDataItem](c, ctx, 
 ```go
 a, _ := c.Market.NetFlow(ctx, nil)
 b, _ := c.Market.NetFlow(ctx, nil, ptb.IfNoneMatch(a.ETag))
-if b.NotModified { /* 304, 0 credits */ }
+if b.NotModified { /* 304, billed like a full response */ }
 ```
 
 `r.RateLimit` contains `Limit`, `Remaining`, and `Reset`.
