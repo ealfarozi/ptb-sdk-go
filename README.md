@@ -77,6 +77,8 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 
 Biaya 1 Kredit per halaman berlaku kecuali untuk data trade sesi hari ini (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`): 5 Kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir, atau yang terakhir di dalam `from_time`/`to_time`). Trade lebih lama diambil dengan `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq`, 5 Kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Halaman ini tidak lewat `next_cursor`, jadi `*Iter`/`*_iter` tidak mengikutinya.
 
+Tarif lain: trade, Order Flow, dan Big Trade sesi yang sudah selesai 4 Kredit per halaman; `/market/eod` 10 Kredit per halaman; `/stocks/{symbol}/brokers/summary` 3 Kredit per hit. Respons 304 ditagih seperti respons penuh. WebSocket: `trades`/`orderflow`/`bigtrades`/`bookevents` 5 Kredit per detik, `orderbook` 1 Kredit per detik, `quote`/`index`/`picks` 1 Kredit per menit, `heatmap`/`market` 5 Kredit per menit; selama berlangganan, setiap menit penuh tanpa data tetap ditagih minimal 1 Kredit per channel per saham, dan koneksi tanpa langganan ditutup setelah 15 menit (`idle_timeout`). Daftar tarif lengkap dan paket Kredit: https://developers.papertobillion.com/docs/pricing
+
 `ptb.LiveWindows` menelusuri sesi hari ini mundur per jendela 1.000 trade dengan mengisi `before_seq` otomatis. **Setiap halaman 5 Kredit**, jadi batas `maxPages` wajib diisi (di bawah 1 dianggap 1). Berhenti saat `has_older` false, `next_before_seq` null, batas tercapai, atau respons tanpa `live_window` (sesi selesai: satu respons saja).
 
 ```go
@@ -92,7 +94,7 @@ for res, err := range ptb.LiveWindows[[]ptb.StocksSymbolTradesDataItem](c, ctx, 
 ```go
 a, _ := c.Market.NetFlow(ctx, nil)
 b, _ := c.Market.NetFlow(ctx, nil, ptb.IfNoneMatch(a.ETag))
-if b.NotModified { /* 304, 0 Kredit */ }
+if b.NotModified { /* 304, ditagih seperti respons penuh */ }
 ```
 
 `r.RateLimit` berisi `Limit`, `Remaining`, dan `Reset`.
@@ -174,9 +176,9 @@ q, err := c.Stocks.Quote(ctx, "BBCA", nil)
 ```
 
 - **Every `/v1` endpoint** as a typed method on a service (`c.Stocks`, `c.Market`, `c.Indices`, ...), with generated `...Params` and response structs. `ptb.Operations` maps all 86 operations.
-- **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) costs 5 Kredit per hit and uses at most 1,000 trades; older trades page backwards with `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq` (5 Kredit per page, not followed by the iterators; use `ptb.LiveWindows(c, ctx, path, query, maxPages)` to walk them with an explicit page cap). Repeat hits are charged in full.
+- **Paging:** `...Iter` methods return `iter.Seq2[T, error]` that follow `meta.next_cursor` (1,000 rows and 1 Kredit per page). Exception: today's trade data (`trades`, `trades/summary`, `orderflow`, `big-trades`, `volume-profile`, `auction`, `flow-summary`, `pressure`) costs 5 Kredit per hit and uses at most 1,000 trades; older trades page backwards with `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq` (5 Kredit per page, not followed by the iterators; use `ptb.LiveWindows(c, ctx, path, query, maxPages)` to walk them with an explicit page cap). Repeat hits are charged in full. Other rates: finished-session trades/Order Flow/Big Trade 4 Kredit per page, `/market/eod` 10 per page, broker summary 3 per hit; WebSocket channels bill per second or per minute, every full minute without data while subscribed costs at least 1 Kredit per channel per symbol, and idle connections close after 15 minutes (`idle_timeout`). See https://developers.papertobillion.com/docs/pricing.
 - **Credits:** `Response.Billing` exposes the `billing` block and the `X-PTB-Credits-*` headers. `Response.RateLimit` is also available.
-- **ETag:** `ptb.IfNoneMatch(etag)`. A 304 sets `NotModified` and costs 0 Kredit.
+- **ETag:** `ptb.IfNoneMatch(etag)`. A 304 sets `NotModified` and is billed like a full response.
 - **Retries and timeouts:** 202, 429, 5xx (including 503 `preparing` while data is being prepared, which matches `ErrDataPreparing` rather than `ErrServer`), and network errors use exponential backoff with jitter. `Retry-After` is honoured. `WithTimeout` (default 30s) bounds each attempt.
 - **Batch:** `c.Batch(ctx, ptb.BatchRequest{...})` returns a typed `BatchResult`; `BatchItemResult.Decode(&v)` decodes an item, `Err()` returns its `*APIError`. `c.Quota.Estimate` takes a `QuotaEstimateRequest`.
 - **Dates:** dates and timestamps are strings, permanently (`YYYY-MM-DD` in WIB, ISO 8601 with `+07:00`).

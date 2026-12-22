@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — 2026-12-22
+
+- Docs only, no API or behaviour change. Pricing text matches the current PTB Developers rules: a 304 (ETag match) is billed like a full response (README, docstrings, `etag` example, and spec no longer say "0 Kredit"); README lists the other REST rates (finished-session trades/Order Flow/Big Trade 4 Kredit per page, `/market/eod` 10 per page, broker summary 3 per hit), WebSocket per-second/per-minute rates, the minimum 1 Kredit per minute per channel per symbol while subscribed, and the 15-minute `idle_timeout`, with a link to https://developers.papertobillion.com/docs/pricing.
+- `batch` item limits now use the current plan names: Starter 10, Builder 25, Scale 50, Business 100.
+- Spec synced with the PTB Public API (adds `x-codeSamples`).
+
 ## 0.5.0 — 2026-12-21
 
 - Field names that say their data basis (old names stay as aliases, nothing removed):

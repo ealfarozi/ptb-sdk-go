@@ -74,6 +74,8 @@ for t, err := range c.Stocks.TradesIter(ctx, "BBCA", &ptb.StocksSymbolTradesPara
 
 每页 1 积分的收费适用于所有数据，但今日交易时段的成交数据除外（`trades`、`trades/summary`、`orderflow`、`big-trades`、`volume-profile`、`auction`、`flow-summary`、`pressure`）：每次 hit 收取 5 积分，每次最多使用 1,000 笔成交（默认为最新 1,000 笔，或 `from_time`/`to_time` 内的最新成交）。更早的成交用 `BeforeSeq` = `Meta.LiveWindow.NextBeforeSeq` 获取，每页 5 积分。重复 hit 即使成交相同也全额收费。这种分页不使用 `next_cursor`，iterator 不会跟随。
 
+其他费率：已结束交易时段的 trades、Order Flow 与 Big Trade 每页 4 积分；`/market/eod` 每页 10 积分；`/stocks/{symbol}/brokers/summary` 每次 3 积分。304 响应与完整响应同样计费。WebSocket：`trades`/`orderflow`/`bigtrades`/`bookevents` 每秒 5 积分，`orderbook` 每秒 1 积分，`quote`/`index`/`picks` 每分钟 1 积分，`heatmap`/`market` 每分钟 5 积分；订阅期间，每个没有数据的完整分钟仍按每个频道每只股票至少 1 积分计费；没有订阅的连接会在 15 分钟后关闭（`idle_timeout`）。完整费率与积分套餐：https://developers.papertobillion.com/docs/pricing
+
 `ptb.LiveWindows` 按每 1,000 笔成交的窗口向前回溯今日时段，并自动填入 `before_seq`。**每页 5 积分**，因此必须设置 `maxPages`（小于 1 视为 1）。当 `has_older` 为 false、`next_before_seq` 为 null、达到上限，或响应没有 `live_window`（已结束时段：只返回一个响应）时停止。
 
 ```go
@@ -89,7 +91,7 @@ for res, err := range ptb.LiveWindows[[]ptb.StocksSymbolTradesDataItem](c, ctx, 
 ```go
 a, _ := c.Market.NetFlow(ctx, nil)
 b, _ := c.Market.NetFlow(ctx, nil, ptb.IfNoneMatch(a.ETag))
-if b.NotModified { /* 304，0 积分 */ }
+if b.NotModified { /* 304，照常计费 */ }
 ```
 
 `r.RateLimit` 包含 `Limit`、`Remaining` 和 `Reset`。
