@@ -1118,7 +1118,7 @@ type StocksSymbolTradesDataItem struct {
 	Seq        int64  `json:"seq,omitempty"`         // Nomor urut transaksi dalam sesi (1 = transaksi pertama), tetap sama walau difilter
 	Seller     string `json:"seller,omitempty"`      // Kode broker penjual; hanya sesi selesai (tidak dikirim untuk sesi hari ini)
 	SellerType string `json:"seller_type,omitempty"` // Jenis investor penjual: foreign (Foreign Investor), domestic (investor domestik), string kosong bila tidak diketahui; hanya sesi selesai
-	Side       string `json:"side,omitempty"`        // Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown
+	Side       string `json:"side,omitempty"`        // Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (lelang pra-pembukaan/pra-penutupan), unknown (agresor tidak diketahui)
 	Time       string `json:"time,omitempty"`        // Jam transaksi dari bursa (presisi detik), ISO 8601 WIB
 	Value      int64  `json:"value,omitempty"`       // Nilai transaksi: harga × lembar (Rp)
 }
@@ -1207,14 +1207,14 @@ type StocksSymbolBookEventsDataEventsItem struct {
 
 // StocksSymbolVolumeProfileData is generated from the OpenAPI schema.
 type StocksSymbolVolumeProfileData struct {
-	Hvn       []int64                                   `json:"hvn,omitempty"`        // High volume node: harga puncak volume lokal (rata-rata bergerak 3 harga, prominensi ≥10% puncak tertinggi) (Rp); kosong bila level < 5
+	Hvn       []int64                                   `json:"hvn,omitempty"`        // High volume node: puncak kurva Gaussian volume (prominensi ≥10%) (Rp)
 	Levels    []StocksSymbolVolumeProfileDataLevelsItem `json:"levels,omitempty"`     // Volume per harga transaksi, harga tertinggi dulu
-	Lvn       []int64                                   `json:"lvn,omitempty"`        // Low volume node: harga lembah volume lokal di antara puncak (aturan sama dengan hvn) (Rp); kosong bila tidak ada
-	POC       int64                                     `json:"poc,omitempty"`        // Point of control: harga dengan lot terbanyak dalam rentang (Rp)
+	Lvn       []int64                                   `json:"lvn,omitempty"`        // Low volume node: lembah kurva Gaussian volume, di dalam maupun di luar value area (Rp); kosong bila tidak ada
+	POC       int64                                     `json:"poc,omitempty"`        // Point of control: harga dengan lot terbanyak di dalam value area (Rp)
 	TotalLots int64                                     `json:"total_lots,omitempty"` // Total lot dalam rentang
 	Trades    int64                                     `json:"trades,omitempty"`     // Jumlah transaksi dalam rentang (kali)
-	Vah       int64                                     `json:"vah,omitempty"`        // Value area high: batas atas value area (Rp)
-	Val       int64                                     `json:"val,omitempty"`        // Value area low: batas bawah value area (Rp)
+	Vah       int64                                     `json:"vah,omitempty"`        // Value area high: batas atas value area pada kurva Gaussian, sama dengan Volume Profile di web dan MCP (Rp)
+	Val       int64                                     `json:"val,omitempty"`        // Value area low: batas bawah value area pada kurva Gaussian (Rp)
 	Value     int64                                     `json:"value,omitempty"`      // Total nilai transaksi dalam rentang (Rp)
 	VWAP      float64                                   `json:"vwap,omitempty"`       // VWAP rentang: total nilai ÷ total lembar (Rp, desimal)
 }
@@ -1229,17 +1229,17 @@ type StocksSymbolVolumeProfileDataLevelsItem struct {
 
 // StocksSymbolAuctionData is generated from the OpenAPI schema.
 type StocksSymbolAuctionData struct {
-	Matches []StocksSymbolAuctionDataMatchesItem `json:"matches,omitempty"` // Ringkasan transaksi per fase lelang; fase tanpa transaksi tidak muncul
+	Matches []StocksSymbolAuctionDataMatchesItem `json:"matches,omitempty"` // Ringkasan transaksi per fase dan harga; fase tanpa transaksi tidak muncul
 }
 
 // StocksSymbolAuctionDataMatchesItem is generated from the OpenAPI schema.
 type StocksSymbolAuctionDataMatchesItem struct {
-	Lots   int64  `json:"lots,omitempty"`   // Total lot di fase ini
-	Phase  string `json:"phase,omitempty"`  // Fase: pre_open (pra-pembukaan), close_auction (pra-penutupan), post (pasca-penutupan)
-	Price  int64  `json:"price,omitempty"`  // Harga transaksi terakhir di fase ini (harga hasil lelang) (Rp)
-	Time   string `json:"time,omitempty"`   // Jam transaksi pertama di fase ini, ISO 8601 WIB
-	Trades int64  `json:"trades,omitempty"` // Jumlah transaksi di fase ini (kali)
-	Value  int64  `json:"value,omitempty"`  // Total nilai di fase ini (Rp)
+	Lots   int64  `json:"lots,omitempty"`   // Total lot di fase dan harga ini
+	Phase  string `json:"phase,omitempty"`  // Fase: pre_open (pra-pembukaan), close_auction (pra-penutupan), post (pasca-penutupan), unknown (jam reguler tanpa agresor)
+	Price  int64  `json:"price,omitempty"`  // Harga transaksi (Rp)
+	Time   string `json:"time,omitempty"`   // Jam transaksi pertama di fase dan harga ini, ISO 8601 WIB
+	Trades int64  `json:"trades,omitempty"` // Jumlah transaksi di fase dan harga ini (kali)
+	Value  int64  `json:"value,omitempty"`  // Total nilai di fase dan harga ini (Rp)
 }
 
 // StocksSymbolHeatmapDataItem is generated from the OpenAPI schema.

@@ -12894,7 +12894,7 @@
                           },
                           "side": {
                             "type": "string",
-                            "description": "Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown"
+                            "description": "Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (lelang pra-pembukaan/pra-penutupan), unknown (agresor tidak diketahui)"
                           },
                           "time": {
                             "type": "string",
@@ -14250,7 +14250,7 @@
                           "items": {
                             "type": "integer"
                           },
-                          "description": "High volume node: harga puncak volume lokal (rata-rata bergerak 3 harga, prominensi ≥10% puncak tertinggi) (Rp); kosong bila level < 5"
+                          "description": "High volume node: puncak kurva Gaussian volume (prominensi ≥10%) (Rp)"
                         },
                         "levels": {
                           "type": "array",
@@ -14282,11 +14282,11 @@
                           "items": {
                             "type": "array of integer"
                           },
-                          "description": "Low volume node: harga lembah volume lokal di antara puncak (aturan sama dengan hvn) (Rp); kosong bila tidak ada"
+                          "description": "Low volume node: lembah kurva Gaussian volume, di dalam maupun di luar value area (Rp); kosong bila tidak ada"
                         },
                         "poc": {
                           "type": "integer",
-                          "description": "Point of control: harga dengan lot terbanyak dalam rentang (Rp)"
+                          "description": "Point of control: harga dengan lot terbanyak di dalam value area (Rp)"
                         },
                         "total_lots": {
                           "type": "integer",
@@ -14298,11 +14298,11 @@
                         },
                         "vah": {
                           "type": "integer",
-                          "description": "Value area high: batas atas value area (Rp)"
+                          "description": "Value area high: batas atas value area pada kurva Gaussian, sama dengan Volume Profile di web dan MCP (Rp)"
                         },
                         "val": {
                           "type": "integer",
-                          "description": "Value area low: batas bawah value area (Rp)"
+                          "description": "Value area low: batas bawah value area pada kurva Gaussian (Rp)"
                         },
                         "value": {
                           "type": "integer",
@@ -14476,32 +14476,32 @@
                             "properties": {
                               "lots": {
                                 "type": "integer",
-                                "description": "Total lot di fase ini"
+                                "description": "Total lot di fase dan harga ini"
                               },
                               "phase": {
                                 "type": "string",
-                                "description": "Fase: pre_open (pra-pembukaan), close_auction (pra-penutupan), post (pasca-penutupan)"
+                                "description": "Fase: pre_open (pra-pembukaan), close_auction (pra-penutupan), post (pasca-penutupan), unknown (jam reguler tanpa agresor)"
                               },
                               "price": {
                                 "type": "integer",
-                                "description": "Harga transaksi terakhir di fase ini (harga hasil lelang) (Rp)"
+                                "description": "Harga transaksi (Rp)"
                               },
                               "time": {
                                 "type": "string",
                                 "format": "date-time",
-                                "description": "Jam transaksi pertama di fase ini, ISO 8601 WIB"
+                                "description": "Jam transaksi pertama di fase dan harga ini, ISO 8601 WIB"
                               },
                               "trades": {
                                 "type": "integer",
-                                "description": "Jumlah transaksi di fase ini (kali)"
+                                "description": "Jumlah transaksi di fase dan harga ini (kali)"
                               },
                               "value": {
                                 "type": "integer",
-                                "description": "Total nilai di fase ini (Rp)"
+                                "description": "Total nilai di fase dan harga ini (Rp)"
                               }
                             }
                           },
-                          "description": "Ringkasan transaksi per fase lelang; fase tanpa transaksi tidak muncul"
+                          "description": "Ringkasan transaksi per fase dan harga; fase tanpa transaksi tidak muncul"
                         }
                       },
                       "description": "Isi respons (lihat field di bawahnya)"
