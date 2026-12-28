@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — 2026-12-28
+
+- Parameters now match exactly what the API reads:
+  - Added: `limit`/`cursor` on daily and per-minute series (`/market/foreign-flow`, `/reference/calendar`; already present on OHLCV, stock foreign flow, index candles, pressure and broker inventory, where the API now applies them), `from`/`to` on both quadrants and `/picks/stats`, `order` on `/account/usage`, and the filters of `/stocks/{symbol}/scripless` (`event_type`, `min_lots`, `min_pct_outstanding`, `sort`, `order`).
+  - `/radar/technical` reads `date`, so past sessions work.
+  - Removed parameters the API never read, so they only looked like they worked: `fields` everywhere except `/market/eod` and `/stocks/{symbol}/trades`, `sector` on `/market/eod`, `date` on broker flow, `period` on stock foreign flow, `limit`/`cursor` on volume profile. Remove them from your calls when upgrading; results do not change.
+
 ## 0.5.1 — 2026-12-22
 
 - Docs only, no API or behaviour change. Pricing text matches the current PTB Developers rules: a 304 (ETag match) is billed like a full response (README, docstrings, `etag` example, and spec no longer say "0 Kredit"); README lists the other REST rates (finished-session trades/Order Flow/Big Trade 4 Kredit per page, `/market/eod` 10 per page, broker summary 3 per hit), WebSocket per-second/per-minute rates, the minimum 1 Kredit per minute per channel per symbol while subscribed, and the 15-minute `idle_timeout`, with a link to https://developers.papertobillion.com/docs/pricing.

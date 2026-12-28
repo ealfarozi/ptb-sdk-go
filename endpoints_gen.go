@@ -10,10 +10,12 @@ import (
 
 // AccountData is generated from the OpenAPI schema.
 type AccountData struct {
-	Free      bool                 `json:"free,omitempty"`       // true bila akun tidak dipotong Kredit (superadmin atau akun yang ditandai gratis); akun gratis memakai minimal batas paket Business
-	Plan      string               `json:"plan,omitempty"`       // Paket API aktif: prepaid (tanpa langganan), dev, pro, business, enterprise
-	RateLimit AccountDataRateLimit `json:"rate_limit,omitempty"` // Batas pemakaian akun sesuai paket (atau batas khusus kontrak)
-	UserID    string               `json:"user_id,omitempty"`    // ID akun
+	Free         bool                 `json:"free,omitempty"`           // true bila akun tidak dipotong Kredit (staf dan tim internal PTB); akun gratis memakai minimal batas paket Business
+	Plan         string               `json:"plan,omitempty"`           // Paket API aktif: prepaid (belum ada paket), starter, builder, scale, business, enterprise; dev dan pro adalah nama paket lama
+	RateLimit    AccountDataRateLimit `json:"rate_limit,omitempty"`     // Batas pemakaian akun sesuai paket (atau batas khusus kontrak)
+	UserID       string               `json:"user_id,omitempty"`        // ID akun
+	PlanEndsAt   string               `json:"plan_ends_at,omitempty"`   // Hanya langganan tahunan dan kontrak: akhir masa berlaku
+	PlanRenewsAt string               `json:"plan_renews_at,omitempty"` // Hanya langganan tahunan dan kontrak: waktu reset kuota bulanan berikutnya
 }
 
 // AccountDataRateLimit is generated from the OpenAPI schema.
@@ -45,6 +47,7 @@ type AccountUsageDataItem struct {
 	Path       string  `json:"path,omitempty"`        // Endpoint/channel
 	RequestID  string  `json:"request_id,omitempty"`  // ID request
 	Status     int64   `json:"status,omitempty"`      // Kode status HTTP respons
+	ErrorCode  string  `json:"error_code,omitempty"`  // Hanya pada request yang ditolak: kode error, mis. no_data
 }
 
 // QuotaEstimateData is generated from the OpenAPI schema.
@@ -120,7 +123,7 @@ type PatchMeAlertsIDData struct {
 
 // MeNotificationsData is generated from the OpenAPI schema.
 type MeNotificationsData struct {
-	Items  []MeNotificationsDataItemsItem `json:"items,omitempty"`  // Notifikasi: id, title, body, read, created_at
+	Items  []MeNotificationsDataItemsItem `json:"items,omitempty"`  // Notifikasi: id, type, title, body, url, createdAt, read
 	Unread int64                          `json:"unread,omitempty"` // Jumlah belum dibaca
 }
 
@@ -356,18 +359,24 @@ type ReferenceCalendarDataItem struct {
 
 // MarketEODDataItem is generated from the OpenAPI schema.
 type MarketEODDataItem struct {
-	Change     int64   `json:"change,omitempty"`      // close − prev (Rp); 0 bila prev 0
-	ChangePct  float64 `json:"change_pct,omitempty"`  // (close − prev) ÷ prev × 100, 2 desimal (%); 0 bila prev 0
-	Close      int64   `json:"close,omitempty"`       // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
-	Code       string  `json:"code,omitempty"`        // Kode
-	Date       string  `json:"date,omitempty"`        // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	Freq       int64   `json:"freq,omitempty"`        // Frekuensi: jumlah transaksi di papan yang diminta (kali)
-	High       int64   `json:"high,omitempty"`        // Harga tertinggi (Rp)
-	Low        int64   `json:"low,omitempty"`         // Harga terendah (Rp)
-	Open       int64   `json:"open,omitempty"`        // Harga pembukaan (Rp)
-	Prev       int64   `json:"prev,omitempty"`        // Harga penutupan sesi sebelumnya (Rp)
-	Value      int64   `json:"value,omitempty"`       // Nilai transaksi di papan yang diminta (Rp)
-	VolumeLots int64   `json:"volume_lots,omitempty"` // Volume transaksi di papan yang diminta (lot; 1 lot = 100 lembar)
+	Change              int64   `json:"change,omitempty"`                // close − prev (Rp); 0 bila prev 0
+	ChangePct           float64 `json:"change_pct,omitempty"`            // (close − prev) ÷ prev × 100, 2 desimal (%); 0 bila prev 0
+	Close               int64   `json:"close,omitempty"`                 // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
+	Code                string  `json:"code,omitempty"`                  // Kode
+	Date                string  `json:"date,omitempty"`                  // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Freq                int64   `json:"freq,omitempty"`                  // Frekuensi: jumlah transaksi di papan yang diminta (kali)
+	High                int64   `json:"high,omitempty"`                  // Harga tertinggi (Rp)
+	Low                 int64   `json:"low,omitempty"`                   // Harga terendah (Rp)
+	Open                int64   `json:"open,omitempty"`                  // Harga pembukaan (Rp)
+	Prev                int64   `json:"prev,omitempty"`                  // Harga penutupan sesi sebelumnya (Rp); 0 bila tidak tersimpan
+	Value               int64   `json:"value,omitempty"`                 // Nilai transaksi di papan yang diminta (Rp)
+	VolumeLots          int64   `json:"volume_lots,omitempty"`           // Volume transaksi di papan yang diminta (lot; 1 lot = 100 lembar)
+	ForeignBuy          int64   `json:"foreign_buy,omitempty"`           // Hanya papan RG, setelah data akhir hari sesi itu masuk: nilai beli Foreign Investor (Rp)
+	ForeignSell         int64   `json:"foreign_sell,omitempty"`          // Hanya papan RG, setelah data akhir hari sesi itu masuk: nilai jual Foreign Investor (Rp)
+	ForeignNet          int64   `json:"foreign_net,omitempty"`           // foreign_buy − foreign_sell (Rp)
+	ForeignInvestorBuy  int64   `json:"foreign_investor_buy,omitempty"`  // Sama dengan foreign_buy
+	ForeignInvestorSell int64   `json:"foreign_investor_sell,omitempty"` // Sama dengan foreign_sell
+	ForeignInvestorNet  int64   `json:"foreign_investor_net,omitempty"`  // Sama dengan foreign_net
 }
 
 // MarketMostActiveDataItem is generated from the OpenAPI schema.
@@ -723,6 +732,7 @@ type IndicesCodeDataItem struct {
 	Up         int64   `json:"up,omitempty"`          // Jumlah saham anggota indeks yang naik
 	Value      int64   `json:"value,omitempty"`       // Nilai transaksi saham anggota indeks (Rp)
 	VolumeLots int64   `json:"volume_lots,omitempty"` // Volume transaksi saham anggota indeks (lot; 1 lot = 100 lembar)
+	Time       string  `json:"time,omitempty"`        // Hanya interval=1m: awal menit, ISO 8601 WIB (menggantikan date)
 }
 
 // IndicesActivityDataItem is generated from the OpenAPI schema.
@@ -749,16 +759,17 @@ type IndicesIHSGFlowData struct {
 
 // IndicesIHSGFlowDataBarsItem is generated from the OpenAPI schema.
 type IndicesIHSGFlowDataBarsItem struct {
-	Active        int64  `json:"active,omitempty"`         // Jumlah saham yang punya transaksi HAKA/HAKI di bar ini
-	Advancers     int64  `json:"advancers,omitempty"`      // Jumlah saham dengan delta (HAKA − HAKI) positif di bar ini (bukan harga naik)
-	AuctionValue  int64  `json:"auction_value,omitempty"`  // Nilai transaksi dari sesi lelang (pra-pembukaan/penutupan), tanpa sisi agresor (Rp)
-	CumulativeNet int64  `json:"cumulative_net,omitempty"` // Akumulasi net_value dari bar pertama sesi sampai bar ini (Rp)
-	Decliners     int64  `json:"decliners,omitempty"`      // Jumlah saham dengan delta (HAKA − HAKI) negatif di bar ini (bukan harga turun)
-	HakaValue     int64  `json:"haka_value,omitempty"`     // Nilai transaksi HAKA: pembeli menyambar offer (Rp)
-	HakiValue     int64  `json:"haki_value,omitempty"`     // Nilai transaksi HAKI: penjual menyambar bid (Rp)
-	NetValue      int64  `json:"net_value,omitempty"`      // HAKA − HAKI di bar ini (Rp); positif = tekanan beli
-	Time          string `json:"time,omitempty"`           // Awal bar, ISO 8601 zona WIB (+07:00)
-	UnknownValue  int64  `json:"unknown_value,omitempty"`  // Nilai transaksi yang sisi agresornya tidak bisa ditentukan (Rp)
+	Active        int64   `json:"active,omitempty"`         // Jumlah saham yang punya transaksi HAKA/HAKI di bar ini
+	Advancers     int64   `json:"advancers,omitempty"`      // Jumlah saham dengan delta (HAKA − HAKI) positif di bar ini (bukan harga naik)
+	AuctionValue  int64   `json:"auction_value,omitempty"`  // Nilai transaksi dari sesi lelang (pra-pembukaan/penutupan), tanpa sisi agresor (Rp)
+	CumulativeNet int64   `json:"cumulative_net,omitempty"` // Akumulasi net_value dari bar pertama sesi sampai bar ini (Rp)
+	Decliners     int64   `json:"decliners,omitempty"`      // Jumlah saham dengan delta (HAKA − HAKI) negatif di bar ini (bukan harga turun)
+	HakaValue     int64   `json:"haka_value,omitempty"`     // Nilai transaksi HAKA: pembeli menyambar offer (Rp)
+	HakiValue     int64   `json:"haki_value,omitempty"`     // Nilai transaksi HAKI: penjual menyambar bid (Rp)
+	NetValue      int64   `json:"net_value,omitempty"`      // HAKA − HAKI di bar ini (Rp); positif = tekanan beli
+	Time          string  `json:"time,omitempty"`           // Awal bar, ISO 8601 zona WIB (+07:00)
+	UnknownValue  int64   `json:"unknown_value,omitempty"`  // Nilai transaksi yang sisi agresornya tidak bisa ditentukan (Rp)
+	Pressure      float64 `json:"pressure,omitempty"`       // Tekanan beli/jual berbobot indeks (−1 sampai 1, 2 desimal): jumlah bobot × delta ÷ (HAKA + HAKI) tiap saham anggota. Tidak dikirim bila bobot hari itu belum tersedia
 }
 
 // IndicesIHSGFlowDataBigItem is generated from the OpenAPI schema.
@@ -860,7 +871,7 @@ type StocksSymbolProfileData struct {
 // StocksSymbolQuoteData is generated from the OpenAPI schema.
 type StocksSymbolQuoteData struct {
 	Ara           int64    `json:"ara,omitempty"`             // Batas auto reject atas hari ini (Rp) dari base_price: Watch Call 10%, reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa
-	Arb           int64    `json:"arb,omitempty"`             // Batas auto reject bawah hari ini (Rp) dari base_price dengan persentase yang sama (Watch Call 10% dua arah), dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa
+	Arb           int64    `json:"arb,omitempty"`             // Batas auto reject bawah hari ini (Rp) dari base_price: reguler 7% (harga Rp1–14 turun maks Rp1), Watch Call 10%, dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa
 	AtAra         bool     `json:"at_ara,omitempty"`          // true bila harga terakhir sudah ≥ ara (menyentuh batas atas); null untuk kode non-saham biasa
 	AtArb         bool     `json:"at_arb,omitempty"`          // true bila harga terakhir sudah ≤ arb dan di bawah base_price (menyentuh batas bawah); null untuk kode non-saham biasa
 	BasePrice     int64    `json:"base_price,omitempty"`      // Harga dasar hari ini dari data referensi bursa, fallback ke prev (Rp); null untuk kode non-saham biasa (waran/right)
@@ -894,9 +905,11 @@ type StocksSymbolOhlcvDataItem struct {
 	High       int64   `json:"high,omitempty"`        // Harga tertinggi (Rp)
 	Low        int64   `json:"low,omitempty"`         // Harga terendah (Rp)
 	Open       int64   `json:"open,omitempty"`        // Harga pembukaan (Rp)
-	Prev       int64   `json:"prev,omitempty"`        // Harga penutupan sebelum sesi/periode (Rp)
+	Prev       int64   `json:"prev,omitempty"`        // Harga penutupan sebelum sesi/periode (Rp); 0 bila tidak tersimpan
 	Value      int64   `json:"value,omitempty"`       // Nilai transaksi (Rp). 1w/1mo: jumlah semua hari periode
 	VolumeLots int64   `json:"volume_lots,omitempty"` // Volume transaksi di papan yang diminta (lot; 1 lot = 100 lembar)
+	Start      string  `json:"start,omitempty"`       // Hanya 1w/1mo: hari bursa pertama periode (YYYY-MM-DD)
+	Days       int64   `json:"days,omitempty"`        // Hanya 1w/1mo: jumlah hari bursa dalam periode
 }
 
 // StocksSymbolCorporateActionsDataItem is generated from the OpenAPI schema.
@@ -944,6 +957,7 @@ type StocksSymbolTechnicalData struct {
 	SMA               map[string]*float64                        `json:"sma,omitempty"`                // SMA close harian per periode di parameter `sma`; key = periode (hari)
 	SupportResistance StocksSymbolTechnicalDataSupportResistance `json:"support_resistance,omitempty"` // Pivot klasik dari high/low/close sesi as_of (Rp, 2 desimal, tidak dibulatkan ke fraksi harga)
 	Trend             string                                     `json:"trend,omitempty"`              // Tren dari close vs SMA20 vs SMA50 harian: uptrend (close > SMA20 > SMA50), downtrend (close < SMA20 < SMA50), selain itu sideways; selalu sideways bila data < 50 sesi
+	Series            []StocksSymbolTechnicalDataSeriesItem      `json:"series,omitempty"`             // Hanya bila series=true: deret harian sebanyak `lookback` sesi terakhir
 }
 
 // StocksSymbolTechnicalDataMACD is generated from the OpenAPI schema.
@@ -962,6 +976,15 @@ type StocksSymbolTechnicalDataSupportResistance struct {
 	S1    float64 `json:"s1,omitempty"`    // Support 1 = 2P − high (Rp)
 	S2    float64 `json:"s2,omitempty"`    // Support 2 = P − (high − low) (Rp)
 	S3    float64 `json:"s3,omitempty"`    // Support 3 = low − 2(high − P) (Rp)
+}
+
+// StocksSymbolTechnicalDataSeriesItem is generated from the OpenAPI schema.
+type StocksSymbolTechnicalDataSeriesItem struct {
+	Date       string  `json:"date,omitempty"`        // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Close      float64 `json:"close,omitempty"`       // Harga penutupan sesi itu (Rp)
+	RSI        float64 `json:"rsi,omitempty"`         // RSI Wilder sesi itu (0–100); null bila data kurang
+	MACD       float64 `json:"macd,omitempty"`        // Garis MACD sesi itu; null bila data kurang
+	MACDSignal float64 `json:"macd_signal,omitempty"` // Garis sinyal MACD sesi itu; null bila data kurang
 }
 
 // StocksSymbolPerformanceData is generated from the OpenAPI schema.
@@ -1028,32 +1051,76 @@ type StocksSymbolOrderbookDataBidsItem struct {
 
 // StocksSymbolOrderflowDataItem is generated from the OpenAPI schema.
 type StocksSymbolOrderflowDataItem struct {
-	BuyLots     int64   `json:"buy_lots,omitempty"`     // Lot transaksi HAKA (pembeli agresor) dalam bar
-	Close       int64   `json:"close,omitempty"`        // Harga transaksi terakhir dalam bar (Rp)
-	CVD         int64   `json:"cvd,omitempty"`          // Cumulative volume delta: jumlah delta (lot) sejak awal sesi hingga akhir bar ini
-	Delta       int64   `json:"delta,omitempty"`        // buy_lots − sell_lots dalam bar (lot); positif = HAKA dominan
-	DeltaPct    float64 `json:"delta_pct,omitempty"`    // Delta ÷ (buy_lots + sell_lots) × 100 (%), 2 desimal; 0 bila bar tanpa transaksi bersisi (mis. bar lelang)
-	High        int64   `json:"high,omitempty"`         // Harga tertinggi dalam bar (Rp)
-	Lots        int64   `json:"lots,omitempty"`         // Total lot yang diperdagangkan dalam bar, termasuk lelang
-	Low         int64   `json:"low,omitempty"`          // Harga terendah dalam bar (Rp)
-	Open        int64   `json:"open,omitempty"`         // Harga transaksi pertama dalam bar (Rp)
-	POC         int64   `json:"poc,omitempty"`          // Point of control bar: harga dengan lot terbanyak dalam bar (seri: terdekat ke VWAP bar, lalu harga terendah) (Rp)
-	SellLots    int64   `json:"sell_lots,omitempty"`    // Lot transaksi HAKI (penjual agresor) dalam bar
-	Time        string  `json:"time,omitempty"`         // Awal bar (jam transaksi bursa), ISO 8601 WIB
-	Trades      int64   `json:"trades,omitempty"`       // Jumlah transaksi dalam bar (kali)
-	UnknownLots int64   `json:"unknown_lots,omitempty"` // Lot tanpa sisi agresor dalam bar, terutama transaksi lelang (pre-opening, penutupan)
-	Value       int64   `json:"value,omitempty"`        // Nilai transaksi (Rp)
-	VWAP        float64 `json:"vwap,omitempty"`         // VWAP bar: nilai ÷ volume dalam bar (Rp, desimal)
+	BuyLots     int64                                        `json:"buy_lots,omitempty"`     // Lot transaksi HAKA (pembeli agresor) dalam bar
+	Close       int64                                        `json:"close,omitempty"`        // Harga transaksi terakhir dalam bar (Rp)
+	CVD         int64                                        `json:"cvd,omitempty"`          // Cumulative volume delta: jumlah delta (lot) sejak awal sesi hingga akhir bar ini
+	Delta       int64                                        `json:"delta,omitempty"`        // buy_lots − sell_lots dalam bar (lot); positif = HAKA dominan
+	DeltaPct    float64                                      `json:"delta_pct,omitempty"`    // Delta ÷ (buy_lots + sell_lots) × 100 (%), 2 desimal; 0 bila bar tanpa transaksi bersisi (mis. bar lelang)
+	High        int64                                        `json:"high,omitempty"`         // Harga tertinggi dalam bar (Rp)
+	Lots        int64                                        `json:"lots,omitempty"`         // Total lot yang diperdagangkan dalam bar, termasuk lelang
+	Low         int64                                        `json:"low,omitempty"`          // Harga terendah dalam bar (Rp)
+	Open        int64                                        `json:"open,omitempty"`         // Harga transaksi pertama dalam bar (Rp)
+	POC         int64                                        `json:"poc,omitempty"`          // Point of control bar: harga dengan lot terbanyak dalam bar (seri: terdekat ke VWAP bar, lalu harga terendah) (Rp)
+	SellLots    int64                                        `json:"sell_lots,omitempty"`    // Lot transaksi HAKI (penjual agresor) dalam bar
+	Time        string                                       `json:"time,omitempty"`         // Awal bar (jam transaksi bursa), ISO 8601 WIB
+	Trades      int64                                        `json:"trades,omitempty"`       // Jumlah transaksi dalam bar (kali)
+	UnknownLots int64                                        `json:"unknown_lots,omitempty"` // Lot tanpa sisi agresor dalam bar, terutama transaksi lelang (pre-opening, penutupan)
+	Value       int64                                        `json:"value,omitempty"`        // Nilai transaksi (Rp)
+	VWAP        float64                                      `json:"vwap,omitempty"`         // VWAP bar: nilai ÷ volume dalam bar (Rp, desimal)
+	Footprint   []StocksSymbolOrderflowDataItemFootprintItem `json:"footprint,omitempty"`    // Hanya bila include memuat footprint: lot per level harga dalam bar
+	Big         []StocksSymbolOrderflowDataItemBigItem       `json:"big,omitempty"`          // Hanya bila include memuat big: Big Trade di dalam bar
+	Signals     []StocksSymbolOrderflowDataItemSignalsItem   `json:"signals,omitempty"`      // Hanya bila include memuat signals dan bar punya sinyal: pengamatan order flow, bukan rekomendasi
+}
+
+// StocksSymbolOrderflowDataItemFootprintItem is generated from the OpenAPI schema.
+type StocksSymbolOrderflowDataItemFootprintItem struct {
+	Price     int64  `json:"price,omitempty"`     // Level harga (Rp)
+	BuyLots   int64  `json:"buy_lots,omitempty"`  // Lot HAKA di harga ini
+	SellLots  int64  `json:"sell_lots,omitempty"` // Lot HAKI di harga ini
+	Delta     int64  `json:"delta,omitempty"`     // buy_lots − sell_lots di harga ini (lot)
+	Trades    int64  `json:"trades,omitempty"`    // Jumlah transaksi di harga ini
+	Imbalance string `json:"imbalance,omitempty"` // Sisi yang dominan di harga ini: buy atau sell; string kosong bila seimbang
+	Stacked   bool   `json:"stacked,omitempty"`   // true bila bagian dari beberapa imbalance berurutan di sisi yang sama
+}
+
+// StocksSymbolOrderflowDataItemBigItem is generated from the OpenAPI schema.
+type StocksSymbolOrderflowDataItemBigItem struct {
+	Time     string  `json:"time,omitempty"`      // Waktu transaksi pertama order itu, ISO 8601 WIB
+	Price    int64   `json:"price,omitempty"`     // Harga dengan volume terbesar dalam order itu (Rp)
+	PriceMin int64   `json:"price_min,omitempty"` // Harga terendah yang tersapu (Rp)
+	PriceMax int64   `json:"price_max,omitempty"` // Harga tertinggi yang tersapu (Rp)
+	VWAP     float64 `json:"vwap,omitempty"`      // Harga rata-rata tertimbang volume order itu (Rp)
+	Lots     int64   `json:"lots,omitempty"`      // Total lot order itu
+	Value    int64   `json:"value,omitempty"`     // Nilai order itu (Rp)
+	Fills    int64   `json:"fills,omitempty"`     // Jumlah transaksi yang membentuk order itu
+	Side     string  `json:"side,omitempty"`      // buy (HAKA) atau sell (HAKI)
+	Broker   string  `json:"broker,omitempty"`    // Kode broker agresor; hanya sesi selesai
+}
+
+// StocksSymbolOrderflowDataItemSignalsItem is generated from the OpenAPI schema.
+type StocksSymbolOrderflowDataItemSignalsItem struct {
+	Type  string         `json:"type,omitempty"`  // Jenis: STACKED_IMBALANCE, POSSIBLE_ABSORPTION, atau DELTA_DIVERGENCE
+	Side  string         `json:"side,omitempty"`  // Sisi sinyal
+	Label string         `json:"label,omitempty"` // Nama sinyal yang mudah dibaca
+	P     int64          `json:"p,omitempty"`     // Harga awal area sinyal (Rp); tidak dikirim bila tidak ada
+	P2    int64          `json:"p2,omitempty"`    // Harga akhir area sinyal (Rp); tidak dikirim bila tidak ada
+	Conf  int64          `json:"conf,omitempty"`  // Skor keyakinan (0–100); tidak dikirim bila tidak ada
+	Parts map[string]any `json:"parts,omitempty"` // Rincian skor per komponen; tidak dikirim bila tidak ada
+	Note  string         `json:"note,omitempty"`  // Catatan singkat; tidak dikirim bila kosong
 }
 
 // StocksSymbolTradesDataItem is generated from the OpenAPI schema.
 type StocksSymbolTradesDataItem struct {
-	Lots  int64  `json:"lots,omitempty"`  // Volume transaksi (lot)
-	Price int64  `json:"price,omitempty"` // Harga (Rp)
-	Seq   int64  `json:"seq,omitempty"`   // Nomor urut transaksi dalam sesi (1 = transaksi pertama), tetap sama walau difilter
-	Side  string `json:"side,omitempty"`  // Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown
-	Time  string `json:"time,omitempty"`  // Jam transaksi dari bursa (presisi detik), ISO 8601 WIB
-	Value int64  `json:"value,omitempty"` // Nilai transaksi: harga × lembar (Rp)
+	Buyer      string `json:"buyer,omitempty"`       // Kode broker pembeli; hanya sesi selesai (tidak dikirim untuk sesi hari ini)
+	BuyerType  string `json:"buyer_type,omitempty"`  // Jenis investor pembeli: foreign (Foreign Investor), domestic (investor domestik), string kosong bila tidak diketahui; hanya sesi selesai
+	Lots       int64  `json:"lots,omitempty"`        // Volume transaksi (lot)
+	Price      int64  `json:"price,omitempty"`       // Harga (Rp)
+	Seq        int64  `json:"seq,omitempty"`         // Nomor urut transaksi dalam sesi (1 = transaksi pertama), tetap sama walau difilter
+	Seller     string `json:"seller,omitempty"`      // Kode broker penjual; hanya sesi selesai (tidak dikirim untuk sesi hari ini)
+	SellerType string `json:"seller_type,omitempty"` // Jenis investor penjual: foreign (Foreign Investor), domestic (investor domestik), string kosong bila tidak diketahui; hanya sesi selesai
+	Side       string `json:"side,omitempty"`        // Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown
+	Time       string `json:"time,omitempty"`        // Jam transaksi dari bursa (presisi detik), ISO 8601 WIB
+	Value      int64  `json:"value,omitempty"`       // Nilai transaksi: harga × lembar (Rp)
 }
 
 // StocksSymbolTradesSummaryData is generated from the OpenAPI schema.
@@ -1605,14 +1672,14 @@ func (p *AccountBalanceParams) values() url.Values {
 
 // AccountUsageParams are the query parameters of GET /account/usage.
 type AccountUsageParams struct {
-	From    string `query:"from"`    // Awal rentang (YYYY-MM-DD, inklusif)
-	To      string `query:"to"`      // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
+	From    string `query:"from"`    // Awal rentang (YYYY-MM-DD, inklusif). Riwayat disimpan 90 hari
+	To      string `query:"to"`      // Akhir rentang (YYYY-MM-DD, inklusif). Default: hari ini
 	KeyID   string `query:"key_id"`  // Filter satu API key
 	Path    string `query:"path"`    // Filter endpoint, mis. /stocks/{symbol}/trades
 	Channel string `query:"channel"` // rest atau ws (rest|ws|all)
 	Limit   *int64 `query:"limit"`   // Baris per halaman
 	Cursor  string `query:"cursor"`  // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields  string `query:"fields"`  // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Order   string `query:"order"`   // Arah urutan (asc|desc)
 }
 
 func (p *AccountUsageParams) values() url.Values {
@@ -1627,7 +1694,7 @@ func (p *AccountUsageParams) values() url.Values {
 	setString(v, "channel", p.Channel)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
+	setString(v, "order", p.Order)
 	return v
 }
 
@@ -1645,7 +1712,6 @@ func (p *QuotaEstimateParams) values() url.Values {
 
 // MeWatchlistParams are the query parameters of GET /me/watchlist.
 type MeWatchlistParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MeWatchlistParams) values() url.Values {
@@ -1653,7 +1719,6 @@ func (p *MeWatchlistParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -1673,7 +1738,6 @@ func (p *PostMeWatchlistParams) values() url.Values {
 type MeAlertsParams struct {
 	Scope  string `query:"scope"`  // autopilot = alert Autopilot; all = termasuk alert chart (autopilot|all)
 	Symbol string `query:"symbol"` // Filter kode saham
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MeAlertsParams) values() url.Values {
@@ -1683,7 +1747,6 @@ func (p *MeAlertsParams) values() url.Values {
 	}
 	setString(v, "scope", p.Scope)
 	setString(v, "symbol", p.Symbol)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -1727,7 +1790,6 @@ func (p *DeleteMeAlertsIDParams) values() url.Values {
 type MeNotificationsParams struct {
 	Limit      *int64 `query:"limit"`      // Jumlah notifikasi
 	UnreadOnly *bool  `query:"unreadOnly"` // Hanya yang belum dibaca
-	Fields     string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MeNotificationsParams) values() url.Values {
@@ -1737,7 +1799,6 @@ func (p *MeNotificationsParams) values() url.Values {
 	}
 	setInt(v, "limit", p.Limit)
 	setBool(v, "unreadOnly", p.UnreadOnly)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -1779,7 +1840,6 @@ func (p *MeEpisodesIDRevealParams) values() url.Values {
 
 // MeJournalPathParams are the query parameters of GET /me/journal/{path}.
 type MeJournalPathParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MeJournalPathParams) values() url.Values {
@@ -1787,7 +1847,6 @@ func (p *MeJournalPathParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -1851,7 +1910,6 @@ type ReferenceStocksParams struct {
 	Sort      string `query:"sort"`       // Urutan: code_asc (kode A–Z), change_pct_desc / change_pct_asc (perubahan %), value_desc (nilai transaksi), volume_desc (volume) (code_asc|change_pct_desc|change_pct_asc|value_desc|volume_desc)
 	Limit     *int64 `query:"limit"`      // Baris per halaman
 	Cursor    string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceStocksParams) values() url.Values {
@@ -1865,14 +1923,12 @@ func (p *ReferenceStocksParams) values() url.Values {
 	setString(v, "sort", p.Sort)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceBrokersParams are the query parameters of GET /reference/brokers.
 type ReferenceBrokersParams struct {
-	Type   string `query:"type"`   // Filter jenis broker: all, foreign (Foreign Broker), local (bukan Foreign Broker) (all|foreign|local)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Type string `query:"type"` // Filter jenis broker: all, foreign (Foreign Broker), local (bukan Foreign Broker) (all|foreign|local)
 }
 
 func (p *ReferenceBrokersParams) values() url.Values {
@@ -1881,13 +1937,11 @@ func (p *ReferenceBrokersParams) values() url.Values {
 		return v
 	}
 	setString(v, "type", p.Type)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceIndicesParams are the query parameters of GET /reference/indices.
 type ReferenceIndicesParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceIndicesParams) values() url.Values {
@@ -1895,13 +1949,11 @@ func (p *ReferenceIndicesParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceSectorsParams are the query parameters of GET /reference/sectors.
 type ReferenceSectorsParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ReferenceSectorsParams) values() url.Values {
@@ -1909,15 +1961,13 @@ func (p *ReferenceSectorsParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // ReferenceExtremeResultsParams are the query parameters of GET /reference/extreme-results.
 type ReferenceExtremeResultsParams struct {
-	Year   *int64 `query:"year"`   // Tahun; default tahun ini
-	Month  *int64 `query:"month"`  // Bulan 1-12; default bulan ini
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Year  *int64 `query:"year"`  // Tahun; default tahun ini
+	Month *int64 `query:"month"` // Bulan 1-12; default bulan ini
 }
 
 func (p *ReferenceExtremeResultsParams) values() url.Values {
@@ -1927,7 +1977,6 @@ func (p *ReferenceExtremeResultsParams) values() url.Values {
 	}
 	setInt(v, "year", p.Year)
 	setInt(v, "month", p.Month)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -1935,7 +1984,8 @@ func (p *ReferenceExtremeResultsParams) values() url.Values {
 type ReferenceCalendarParams struct {
 	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
 	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Limit  *int64 `query:"limit"`  // Baris per halaman
+	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
 }
 
 func (p *ReferenceCalendarParams) values() url.Values {
@@ -1945,7 +1995,8 @@ func (p *ReferenceCalendarParams) values() url.Values {
 	}
 	setString(v, "from", p.From)
 	setString(v, "to", p.To)
-	setString(v, "fields", p.Fields)
+	setInt(v, "limit", p.Limit)
+	setString(v, "cursor", p.Cursor)
 	return v
 }
 
@@ -1954,7 +2005,6 @@ type MarketEODParams struct {
 	Date    string `query:"date"`    // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Board   string `query:"board"`   // Papan perdagangan (RG|NG|TN)
 	Symbols string `query:"symbols"` // Daftar kode saham dipisah koma
-	Sector  string `query:"sector"`  // Filter sektor (lihat /reference/sectors)
 	Sort    string `query:"sort"`    // Kolom urutan: code, value, volume (volume_lots), freq, change_pct; arah lewat `order` (code|value|volume|freq|change_pct)
 	Order   string `query:"order"`   // Arah urutan (asc|desc)
 	Limit   *int64 `query:"limit"`   // Baris per halaman
@@ -1970,7 +2020,6 @@ func (p *MarketEODParams) values() url.Values {
 	setString(v, "date", p.Date)
 	setString(v, "board", p.Board)
 	setString(v, "symbols", p.Symbols)
-	setString(v, "sector", p.Sector)
 	setString(v, "sort", p.Sort)
 	setString(v, "order", p.Order)
 	setInt(v, "limit", p.Limit)
@@ -1981,10 +2030,9 @@ func (p *MarketEODParams) values() url.Values {
 
 // MarketMostActiveParams are the query parameters of GET /market/most-active.
 type MarketMostActiveParams struct {
-	By     string `query:"by"`     // Peringkat: value, volume, freq (tertinggi dulu), gainer (change_pct tertinggi), loser (change_pct terendah). Hanya papan reguler dan saham bertransaksi (value|volume|freq|gainer|loser)
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Limit  *int64 `query:"limit"`  // Jumlah baris
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	By    string `query:"by"`    // Peringkat: value, volume, freq (tertinggi dulu), gainer (change_pct tertinggi), loser (change_pct terendah). Hanya papan reguler dan saham bertransaksi (value|volume|freq|gainer|loser)
+	Date  string `query:"date"`  // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	Limit *int64 `query:"limit"` // Jumlah baris
 }
 
 func (p *MarketMostActiveParams) values() url.Values {
@@ -1995,7 +2043,6 @@ func (p *MarketMostActiveParams) values() url.Values {
 	setString(v, "by", p.By)
 	setString(v, "date", p.Date)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2005,7 +2052,6 @@ type MarketMoversParams struct {
 	Type     string   `query:"type"`      // Daftar yang dikembalikan: gainer (hanya gainers), loser (hanya losers), both (keduanya) (gainer|loser|both)
 	MinValue *float64 `query:"min_value"` // Nilai transaksi minimal (Rp)
 	Limit    *int64   `query:"limit"`     // Baris per sisi
-	Fields   string   `query:"fields"`    // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketMoversParams) values() url.Values {
@@ -2017,20 +2063,18 @@ func (p *MarketMoversParams) values() url.Values {
 	setString(v, "type", p.Type)
 	setFloat(v, "min_value", p.MinValue)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // MarketBubblesParams are the query parameters of GET /market/bubbles.
 type MarketBubblesParams struct {
-	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD, hanya window=1D). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)
+	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD, hanya window=1D). Kosong = live hari ini. Data disiapkan otomatis di luar jam bursa; tanggal yang belum siap dijawab 503 preparing (gratis; ikuti Retry-After). Tanggal sebelum data pertama atau tanpa sesi bursa dijawab 404 no_data
 	Window  string `query:"window"`  // Jendela waktu: 1s–30m dan 1H = transaksi dalam N detik/menit terakhir; 1D = sesi hari ini (vs prev); 5D/20D = N sesi terakhir termasuk hari ini (vs close N sesi lalu). Sesi selesai (`date`) hanya 1D (1s|5s|10s|30s|1m|3m|5m|15m|30m|1H|1D|5D|20D)
 	Symbols string `query:"symbols"` // Daftar kode saham dipisah koma
 	Sort    string `query:"sort"`    // Kolom urutan: value, change_pct, delta_value, delta_pct, rvol, symbol; arah lewat `order` (value|change_pct|delta_value|delta_pct|rvol|symbol)
 	Order   string `query:"order"`   // Arah urutan (asc|desc)
 	Limit   *int64 `query:"limit"`   // Baris per halaman
 	Cursor  string `query:"cursor"`  // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields  string `query:"fields"`  // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketBubblesParams) values() url.Values {
@@ -2045,19 +2089,17 @@ func (p *MarketBubblesParams) values() url.Values {
 	setString(v, "order", p.Order)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // MarketNetFlowParams are the query parameters of GET /market/net-flow.
 type MarketNetFlowParams struct {
-	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Tanggal yang belum pernah diminta disiapkan sekali (503 preparing, gratis)
+	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Data disiapkan otomatis di luar jam bursa; tanggal yang belum siap dijawab 503 preparing (gratis; ikuti Retry-After). Tanggal sebelum data pertama atau tanpa sesi bursa dijawab 404 no_data
 	Symbols string `query:"symbols"` // Daftar kode saham dipisah koma
 	Sort    string `query:"sort"`    // Kolom urutan: net_value, buy_value, sell_value, big_buy, big_sell, change_pct, symbol; arah lewat `order` (net_value|buy_value|sell_value|big_buy|big_sell|change_pct|symbol)
 	Order   string `query:"order"`   // Arah urutan (asc|desc)
 	Limit   *int64 `query:"limit"`   // Baris per halaman
 	Cursor  string `query:"cursor"`  // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields  string `query:"fields"`  // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketNetFlowParams) values() url.Values {
@@ -2071,7 +2113,6 @@ func (p *MarketNetFlowParams) values() url.Values {
 	setString(v, "order", p.Order)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2079,7 +2120,8 @@ func (p *MarketNetFlowParams) values() url.Values {
 type MarketForeignFlowParams struct {
 	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif). Default: 30 hari sebelum `to`
 	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Limit  *int64 `query:"limit"`  // Baris per halaman
+	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
 }
 
 func (p *MarketForeignFlowParams) values() url.Values {
@@ -2089,7 +2131,8 @@ func (p *MarketForeignFlowParams) values() url.Values {
 	}
 	setString(v, "from", p.From)
 	setString(v, "to", p.To)
-	setString(v, "fields", p.Fields)
+	setInt(v, "limit", p.Limit)
+	setString(v, "cursor", p.Cursor)
 	return v
 }
 
@@ -2101,7 +2144,6 @@ type MarketForeignFlowStocksParams struct {
 	Board  string `query:"board"`  // Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web) (RG|NG|ALL)
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketForeignFlowStocksParams) values() url.Values {
@@ -2115,14 +2157,12 @@ func (p *MarketForeignFlowStocksParams) values() url.Values {
 	setString(v, "board", p.Board)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // MarketFlowParams are the query parameters of GET /market/flow.
 type MarketFlowParams struct {
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date string `query:"date"` // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 }
 
 func (p *MarketFlowParams) values() url.Values {
@@ -2131,7 +2171,6 @@ func (p *MarketFlowParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2139,7 +2178,6 @@ func (p *MarketFlowParams) values() url.Values {
 type MarketActionParams struct {
 	Date     string `query:"date"`     // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Interval string `query:"interval"` // Lebar bar: 1m, 5m, atau 15m (1m|5m|15m)
-	Fields   string `query:"fields"`   // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketActionParams) values() url.Values {
@@ -2149,7 +2187,6 @@ func (p *MarketActionParams) values() url.Values {
 	}
 	setString(v, "date", p.Date)
 	setString(v, "interval", p.Interval)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2159,7 +2196,6 @@ type MarketPremarketAuctionParams struct {
 	Slot   string `query:"slot"`   // Slot waktu pre-opening, mis. 08:59
 	Limit  *int64 `query:"limit"`  // Maksimal baris per daftar peringkat (highest_iep_gap, lower_iep_gap, largest_auction_value)
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketPremarketAuctionParams) values() url.Values {
@@ -2171,7 +2207,6 @@ func (p *MarketPremarketAuctionParams) values() url.Values {
 	setString(v, "slot", p.Slot)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2187,7 +2222,6 @@ type MarketScriplessParams struct {
 	Order             string   `query:"order"`               // Arah urutan (asc|desc)
 	Limit             *int64   `query:"limit"`               // Baris per halaman
 	Cursor            string   `query:"cursor"`              // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields            string   `query:"fields"`              // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketScriplessParams) values() url.Values {
@@ -2205,7 +2239,6 @@ func (p *MarketScriplessParams) values() url.Values {
 	setString(v, "order", p.Order)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2214,7 +2247,6 @@ type MarketScriplessTopParams struct {
 	Metric string `query:"metric"` // Dasar peringkat: lot, pct_outstanding, value (per event konversi), atau frequency (per saham, jumlah event konversi) (lot|frequency|pct_outstanding|value)
 	Period string `query:"period"` // Rentang hari kalender ke belakang dari hari ini: 1D, 7D, 30D, 3M, 6M, YTD (sejak 1 Januari) (1D|7D|30D|3M|6M|YTD)
 	Limit  *int64 `query:"limit"`  // Jumlah baris peringkat (1–100)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *MarketScriplessTopParams) values() url.Values {
@@ -2225,14 +2257,12 @@ func (p *MarketScriplessTopParams) values() url.Values {
 	setString(v, "metric", p.Metric)
 	setString(v, "period", p.Period)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // IndicesParams are the query parameters of GET /indices.
 type IndicesParams struct {
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date string `query:"date"` // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 }
 
 func (p *IndicesParams) values() url.Values {
@@ -2241,7 +2271,6 @@ func (p *IndicesParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2253,7 +2282,6 @@ type IndicesCodeParams struct {
 	Date     string `query:"date"`     // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Limit    *int64 `query:"limit"`    // Baris per halaman
 	Cursor   string `query:"cursor"`   // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields   string `query:"fields"`   // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesCodeParams) values() url.Values {
@@ -2267,7 +2295,6 @@ func (p *IndicesCodeParams) values() url.Values {
 	setString(v, "date", p.Date)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2276,7 +2303,6 @@ type IndicesActivityParams struct {
 	Codes  string `query:"codes"`  // Kode indeks dipisah koma
 	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesActivityParams) values() url.Values {
@@ -2287,7 +2313,6 @@ func (p *IndicesActivityParams) values() url.Values {
 	setString(v, "codes", p.Codes)
 	setString(v, "date", p.Date)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2297,7 +2322,6 @@ type IndicesIHSGFlowParams struct {
 	Step   *int64 `query:"step"`   // Lebar bar (detik): 60, 180, 300, 900, 1800, 3600; nilai lain ditolak (60|180|300|900|1800|3600)
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesIHSGFlowParams) values() url.Values {
@@ -2309,7 +2333,6 @@ func (p *IndicesIHSGFlowParams) values() url.Values {
 	setInt(v, "step", p.Step)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2320,7 +2343,6 @@ type IndicesIHSGContributorsParams struct {
 	Sort   string `query:"sort"`   // Urutkan menurut points (sumbangan poin), weight (bobot), change_pct, atau turnover (points|weight|change_pct|turnover)
 	Order  string `query:"order"`  // Arah urutan (asc|desc)
 	Limit  *int64 `query:"limit"`  // Jumlah baris maksimal (1–1000)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesIHSGContributorsParams) values() url.Values {
@@ -2333,16 +2355,14 @@ func (p *IndicesIHSGContributorsParams) values() url.Values {
 	setString(v, "sort", p.Sort)
 	setString(v, "order", p.Order)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // IndicesIHSGSectorsParams are the query parameters of GET /indices/ihsg/sectors.
 type IndicesIHSGSectorsParams struct {
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
-	Sort   string `query:"sort"`   // Urutkan menurut points, change_pct, weight, turnover, atau pressure (points|change_pct|weight|turnover|pressure)
-	Order  string `query:"order"`  // Arah urutan (asc|desc)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Date  string `query:"date"`  // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	Sort  string `query:"sort"`  // Urutkan menurut points, change_pct, weight, turnover, atau pressure (points|change_pct|weight|turnover|pressure)
+	Order string `query:"order"` // Arah urutan (asc|desc)
 }
 
 func (p *IndicesIHSGSectorsParams) values() url.Values {
@@ -2353,7 +2373,6 @@ func (p *IndicesIHSGSectorsParams) values() url.Values {
 	setString(v, "date", p.Date)
 	setString(v, "sort", p.Sort)
 	setString(v, "order", p.Order)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2361,7 +2380,6 @@ func (p *IndicesIHSGSectorsParams) values() url.Values {
 type IndicesIHSGSectorsRotationParams struct {
 	Date        string   `query:"date"`         // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	MinTurnover *float64 `query:"min_turnover"` // Hanya sektor dengan turnover HAKA+HAKI lebih besar dari nilai ini (Rp)
-	Fields      string   `query:"fields"`       // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesIHSGSectorsRotationParams) values() url.Values {
@@ -2371,7 +2389,6 @@ func (p *IndicesIHSGSectorsRotationParams) values() url.Values {
 	}
 	setString(v, "date", p.Date)
 	setFloat(v, "min_turnover", p.MinTurnover)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2379,7 +2396,6 @@ func (p *IndicesIHSGSectorsRotationParams) values() url.Values {
 type IndicesIHSGClustersParams struct {
 	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	PerSector *int64 `query:"per_sector"` // Saham per sektor
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesIHSGClustersParams) values() url.Values {
@@ -2389,13 +2405,11 @@ func (p *IndicesIHSGClustersParams) values() url.Values {
 	}
 	setString(v, "date", p.Date)
 	setInt(v, "per_sector", p.PerSector)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // IndicesPTBParams are the query parameters of GET /indices/ptb.
 type IndicesPTBParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesPTBParams) values() url.Values {
@@ -2403,7 +2417,6 @@ func (p *IndicesPTBParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2414,7 +2427,6 @@ type IndicesPTBHistoryParams struct {
 	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *IndicesPTBHistoryParams) values() url.Values {
@@ -2427,13 +2439,11 @@ func (p *IndicesPTBHistoryParams) values() url.Values {
 	setString(v, "to", p.To)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // StocksSymbolProfileParams are the query parameters of GET /stocks/{symbol}/profile.
 type StocksSymbolProfileParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolProfileParams) values() url.Values {
@@ -2441,13 +2451,11 @@ func (p *StocksSymbolProfileParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // StocksSymbolQuoteParams are the query parameters of GET /stocks/{symbol}/quote.
 type StocksSymbolQuoteParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolQuoteParams) values() url.Values {
@@ -2455,7 +2463,6 @@ func (p *StocksSymbolQuoteParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2467,7 +2474,6 @@ type StocksSymbolOhlcvParams struct {
 	Board    string `query:"board"`    // Papan perdagangan: RG (reguler), NG (negosiasi), TN (tunai) (RG|NG|TN)
 	Limit    *int64 `query:"limit"`    // Baris per halaman
 	Cursor   string `query:"cursor"`   // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields   string `query:"fields"`   // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolOhlcvParams) values() url.Values {
@@ -2481,7 +2487,6 @@ func (p *StocksSymbolOhlcvParams) values() url.Values {
 	setString(v, "board", p.Board)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2491,7 +2496,6 @@ type StocksSymbolCorporateActionsParams struct {
 	Stage  string `query:"stage"`  // Filter tahap persis: PLANNED, ANNOUNCED, RUPS_PROPOSED, RUPS_APPROVED, EFFECTIVE, EXECUTING, COMPLETED, CANCELLED, UNKNOWN
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolCorporateActionsParams) values() url.Values {
@@ -2503,7 +2507,6 @@ func (p *StocksSymbolCorporateActionsParams) values() url.Values {
 	setString(v, "stage", p.Stage)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2511,11 +2514,9 @@ func (p *StocksSymbolCorporateActionsParams) values() url.Values {
 type StocksSymbolForeignFlowParams struct {
 	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
 	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
-	Period string `query:"period"` // Periode relatif; diabaikan bila from/to diisi (1d|5d|1m|3m|6m|ytd|1y)
 	Board  string `query:"board"`  // Papan: RG (reguler, default), NG (negosiasi), ALL = RG + NG (sama dengan net harian di web) (RG|NG|ALL)
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolForeignFlowParams) values() url.Values {
@@ -2525,21 +2526,23 @@ func (p *StocksSymbolForeignFlowParams) values() url.Values {
 	}
 	setString(v, "from", p.From)
 	setString(v, "to", p.To)
-	setString(v, "period", p.Period)
 	setString(v, "board", p.Board)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // StocksSymbolScriplessParams are the query parameters of GET /stocks/{symbol}/scripless.
 type StocksSymbolScriplessParams struct {
-	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
-	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
-	Limit  *int64 `query:"limit"`  // Baris per halaman
-	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	From              string   `query:"from"`                // Awal rentang (YYYY-MM-DD, inklusif)
+	To                string   `query:"to"`                  // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
+	Limit             *int64   `query:"limit"`               // Baris per halaman
+	Cursor            string   `query:"cursor"`              // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
+	EventType         string   `query:"event_type"`          // Jenis event
+	MinLots           *int64   `query:"min_lots"`            // Lot minimal
+	MinPctOutstanding *float64 `query:"min_pct_outstanding"` // % saham beredar minimal
+	Sort              string   `query:"sort"`                // Kolom urutan; arah lewat `order` (date|lot|pct_outstanding|value)
+	Order             string   `query:"order"`               // Arah urutan (asc|desc)
 }
 
 func (p *StocksSymbolScriplessParams) values() url.Values {
@@ -2551,7 +2554,11 @@ func (p *StocksSymbolScriplessParams) values() url.Values {
 	setString(v, "to", p.To)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
+	setString(v, "event_type", p.EventType)
+	setInt(v, "min_lots", p.MinLots)
+	setFloat(v, "min_pct_outstanding", p.MinPctOutstanding)
+	setString(v, "sort", p.Sort)
+	setString(v, "order", p.Order)
 	return v
 }
 
@@ -2564,7 +2571,6 @@ type StocksSymbolTechnicalParams struct {
 	EMA       string `query:"ema"`        // Periode EMA dipisah koma (2–200, maks 5)
 	Series    *bool  `query:"series"`     // true = sertakan deret harian {date, close, rsi, macd, macd_signal}
 	Lookback  *int64 `query:"lookback"`   // Jumlah sesi terakhir di deret (10–250)
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolTechnicalParams) values() url.Values {
@@ -2579,7 +2585,6 @@ func (p *StocksSymbolTechnicalParams) values() url.Values {
 	setString(v, "ema", p.EMA)
 	setBool(v, "series", p.Series)
 	setInt(v, "lookback", p.Lookback)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2587,7 +2592,6 @@ func (p *StocksSymbolTechnicalParams) values() url.Values {
 type StocksSymbolPerformanceParams struct {
 	Date    string `query:"date"`    // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Periods string `query:"periods"` // Dipisah koma dari 1d, 1w, 1m, 3m, 6m, ytd, 1y (1, 5, 22, 66, 132, 250 sesi)
-	Fields  string `query:"fields"`  // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolPerformanceParams) values() url.Values {
@@ -2597,7 +2601,6 @@ func (p *StocksSymbolPerformanceParams) values() url.Values {
 	}
 	setString(v, "date", p.Date)
 	setString(v, "periods", p.Periods)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2605,7 +2608,6 @@ func (p *StocksSymbolPerformanceParams) values() url.Values {
 type CompareParams struct {
 	Symbols string `query:"symbols"` // Required. 2–5 kode dipisah koma
 	Days    *int64 `query:"days"`    // Jendela data (sesi bursa): 22, 66, atau 132; nilai lain ditolak (22|66|132)
-	Fields  string `query:"fields"`  // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *CompareParams) values() url.Values {
@@ -2615,15 +2617,13 @@ func (p *CompareParams) values() url.Values {
 	}
 	setString(v, "symbols", p.Symbols)
 	setInt(v, "days", p.Days)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // StocksSymbolOrderbookParams are the query parameters of GET /stocks/{symbol}/orderbook.
 type StocksSymbolOrderbookParams struct {
-	Depth  *int64 `query:"depth"`  // Level per sisi
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: hari ini. Untuk sesi selesai: book terakhir hari itu
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Depth *int64 `query:"depth"` // Level per sisi
+	Date  string `query:"date"`  // Tanggal sesi WIB (YYYY-MM-DD). Default: hari ini. Untuk sesi selesai: book terakhir hari itu
 }
 
 func (p *StocksSymbolOrderbookParams) values() url.Values {
@@ -2633,7 +2633,6 @@ func (p *StocksSymbolOrderbookParams) values() url.Values {
 	}
 	setInt(v, "depth", p.Depth)
 	setString(v, "date", p.Date)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2647,7 +2646,6 @@ type StocksSymbolOrderflowParams struct {
 	Include   string `query:"include"`    // Kolom yang disertakan, dipisah koma: ohlc, delta, cvd, vwap, poc, footprint, big, signals. rvol dan band diterima tetapi saat ini belum berisi data
 	Limit     *int64 `query:"limit"`      // Baris per halaman
 	Cursor    string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolOrderflowParams) values() url.Values {
@@ -2663,7 +2661,6 @@ func (p *StocksSymbolOrderflowParams) values() url.Values {
 	setString(v, "include", p.Include)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2715,7 +2712,6 @@ type StocksSymbolTradesSummaryParams struct {
 	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
 	FromTime  string `query:"from_time"`  // Jam mulai dalam sesi, WIB (HH:MM[:SS])
 	ToTime    string `query:"to_time"`    // Jam akhir dalam sesi, WIB (HH:MM[:SS])
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolTradesSummaryParams) values() url.Values {
@@ -2727,7 +2723,6 @@ func (p *StocksSymbolTradesSummaryParams) values() url.Values {
 	setInt(v, "before_seq", p.BeforeSeq)
 	setString(v, "from_time", p.FromTime)
 	setString(v, "to_time", p.ToTime)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2735,7 +2730,6 @@ func (p *StocksSymbolTradesSummaryParams) values() url.Values {
 type StocksSymbolFlowSummaryParams struct {
 	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolFlowSummaryParams) values() url.Values {
@@ -2745,7 +2739,6 @@ func (p *StocksSymbolFlowSummaryParams) values() url.Values {
 	}
 	setString(v, "date", p.Date)
 	setInt(v, "before_seq", p.BeforeSeq)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2756,7 +2749,6 @@ type StocksSymbolPressureParams struct {
 	Interval  string `query:"interval"`   // Lebar interval agregasi: 1m, 5m, atau 15m (1m|5m|15m)
 	Limit     *int64 `query:"limit"`      // Baris per halaman
 	Cursor    string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolPressureParams) values() url.Values {
@@ -2769,7 +2761,6 @@ func (p *StocksSymbolPressureParams) values() url.Values {
 	setString(v, "interval", p.Interval)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2784,7 +2775,6 @@ type StocksSymbolBigTradesParams struct {
 	ToTime     string   `query:"to_time"`    // Jam akhir dalam sesi, WIB (HH:MM[:SS])
 	Limit      *int64   `query:"limit"`      // Baris per halaman
 	Cursor     string   `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields     string   `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolBigTradesParams) values() url.Values {
@@ -2801,7 +2791,6 @@ func (p *StocksSymbolBigTradesParams) values() url.Values {
 	setString(v, "to_time", p.ToTime)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2812,7 +2801,6 @@ type StocksSymbolBookEventsParams struct {
 	MinDrop    *int64 `query:"min_drop"`   // % penurunan minimal (30|50|70)
 	Limit      *int64 `query:"limit"`      // Baris per halaman
 	Cursor     string `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields     string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolBookEventsParams) values() url.Values {
@@ -2825,7 +2813,6 @@ func (p *StocksSymbolBookEventsParams) values() url.Values {
 	setInt(v, "min_drop", p.MinDrop)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2836,9 +2823,6 @@ type StocksSymbolVolumeProfileParams struct {
 	ValueArea *float64 `query:"value_area"` // Porsi value area
 	FromTime  string   `query:"from_time"`  // Jam mulai dalam sesi, WIB (HH:MM[:SS])
 	ToTime    string   `query:"to_time"`    // Jam akhir dalam sesi, WIB (HH:MM[:SS])
-	Limit     *int64   `query:"limit"`      // Baris per halaman
-	Cursor    string   `query:"cursor"`     // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields    string   `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolVolumeProfileParams) values() url.Values {
@@ -2851,9 +2835,6 @@ func (p *StocksSymbolVolumeProfileParams) values() url.Values {
 	setFloat(v, "value_area", p.ValueArea)
 	setString(v, "from_time", p.FromTime)
 	setString(v, "to_time", p.ToTime)
-	setInt(v, "limit", p.Limit)
-	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2861,7 +2842,6 @@ func (p *StocksSymbolVolumeProfileParams) values() url.Values {
 type StocksSymbolAuctionParams struct {
 	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	BeforeSeq *int64 `query:"before_seq"` // Sesi hari ini saja: ambil maksimal 1.000 trade sebelum seq ini (isi dari meta.live_window.next_before_seq). Kosong = 1.000 trade terakhir
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolAuctionParams) values() url.Values {
@@ -2871,7 +2851,6 @@ func (p *StocksSymbolAuctionParams) values() url.Values {
 	}
 	setString(v, "date", p.Date)
 	setInt(v, "before_seq", p.BeforeSeq)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2884,7 +2863,6 @@ type StocksSymbolHeatmapParams struct {
 	Depth    *int64 `query:"depth"`     // Level per sisi
 	Limit    *int64 `query:"limit"`     // Baris per halaman
 	Cursor   string `query:"cursor"`    // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields   string `query:"fields"`    // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolHeatmapParams) values() url.Values {
@@ -2899,7 +2877,6 @@ func (p *StocksSymbolHeatmapParams) values() url.Values {
 	setInt(v, "depth", p.Depth)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2913,7 +2890,6 @@ type StocksSymbolBrokersSummaryParams struct {
 	Side     string `query:"side"`     // both = top_buy dan top_sell, buy = hanya top_buy, sell = hanya top_sell (both|buy|sell)
 	Top      *int64 `query:"top"`      // Jumlah broker per sisi (0 = semua)
 	Board    string `query:"board"`    // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
-	Fields   string `query:"fields"`   // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolBrokersSummaryParams) values() url.Values {
@@ -2929,7 +2905,6 @@ func (p *StocksSymbolBrokersSummaryParams) values() url.Values {
 	setString(v, "side", p.Side)
 	setInt(v, "top", p.Top)
 	setString(v, "board", p.Board)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -2943,7 +2918,6 @@ type StocksSymbolBrokersNetPositionParams struct {
 	Board   string `query:"board"`   // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
 	Limit   *int64 `query:"limit"`   // Baris per halaman
 	Cursor  string `query:"cursor"`  // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields  string `query:"fields"`  // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolBrokersNetPositionParams) values() url.Values {
@@ -2959,19 +2933,16 @@ func (p *StocksSymbolBrokersNetPositionParams) values() url.Values {
 	setString(v, "board", p.Board)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // StocksSymbolBrokersFlowParams are the query parameters of GET /stocks/{symbol}/brokers/flow.
 type StocksSymbolBrokersFlowParams struct {
-	Date   string `query:"date"`   // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
 	Period string `query:"period"` // Periode relatif; diabaikan bila from/to diisi (1d|5d|1m|3m|6m|ytd|1y)
 	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
 	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
 	Top    *int64 `query:"top"`    // Jumlah broker maksimal di top_buy dan top_sell
 	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolBrokersFlowParams) values() url.Values {
@@ -2979,13 +2950,11 @@ func (p *StocksSymbolBrokersFlowParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "date", p.Date)
 	setString(v, "period", p.Period)
 	setString(v, "from", p.From)
 	setString(v, "to", p.To)
 	setInt(v, "top", p.Top)
 	setString(v, "board", p.Board)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -3000,7 +2969,6 @@ type StocksSymbolBrokersInventoryParams struct {
 	Board   string `query:"board"`   // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
 	Limit   *int64 `query:"limit"`   // Baris per halaman
 	Cursor  string `query:"cursor"`  // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields  string `query:"fields"`  // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *StocksSymbolBrokersInventoryParams) values() url.Values {
@@ -3017,17 +2985,17 @@ func (p *StocksSymbolBrokersInventoryParams) values() url.Values {
 	setString(v, "board", p.Board)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // StocksSymbolBrokersQuadrantParams are the query parameters of GET /stocks/{symbol}/brokers/quadrant.
 type StocksSymbolBrokersQuadrantParams struct {
-	Period string `query:"period"` // Periode relatif rentang data; from/to bila diisi menggantikannya (1d|5d|1m|3m|6m)
+	Period string `query:"period"` // Periode relatif rentang data; from/to bila diisi menggantikannya (1d|5d|1m|3m|6m|ytd|1y)
 	Who    string `query:"who"`    // Filter kelompok broker: all, shark (broker besar/bandar), retail (broker ritel) (all|shark|retail)
 	Top    *int64 `query:"top"`    // Jumlah broker maksimal, urut |net_value| terbesar
 	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
+	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
 }
 
 func (p *StocksSymbolBrokersQuadrantParams) values() url.Values {
@@ -3039,13 +3007,13 @@ func (p *StocksSymbolBrokersQuadrantParams) values() url.Values {
 	setString(v, "who", p.Who)
 	setInt(v, "top", p.Top)
 	setString(v, "board", p.Board)
-	setString(v, "fields", p.Fields)
+	setString(v, "from", p.From)
+	setString(v, "to", p.To)
 	return v
 }
 
 // BrokersForeignParams are the query parameters of GET /brokers/foreign.
 type BrokersForeignParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *BrokersForeignParams) values() url.Values {
@@ -3053,17 +3021,15 @@ func (p *BrokersForeignParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // BrokersTopParams are the query parameters of GET /brokers/top.
 type BrokersTopParams struct {
-	Type   string `query:"type"`   // Jenis broker: foreign = Foreign Broker (daftar `/brokers/foreign`), domestic = bukan Foreign Broker (all|foreign|domestic)
-	Days   *int64 `query:"days"`   // Jumlah hari bursa terakhir yang sudah selesai (1|5|20)
-	Limit  *int64 `query:"limit"`  // Jumlah broker
-	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	Type  string `query:"type"`  // Jenis broker: foreign = Foreign Broker (daftar `/brokers/foreign`), domestic = bukan Foreign Broker (all|foreign|domestic)
+	Days  *int64 `query:"days"`  // Jumlah hari bursa terakhir yang sudah selesai (1|5|20)
+	Limit *int64 `query:"limit"` // Jumlah broker
+	Board string `query:"board"` // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
 }
 
 func (p *BrokersTopParams) values() url.Values {
@@ -3075,7 +3041,6 @@ func (p *BrokersTopParams) values() url.Values {
 	setInt(v, "days", p.Days)
 	setInt(v, "limit", p.Limit)
 	setString(v, "board", p.Board)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -3089,7 +3054,6 @@ type BrokersCodeActivityParams struct {
 	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *BrokersCodeActivityParams) values() url.Values {
@@ -3105,7 +3069,6 @@ func (p *BrokersCodeActivityParams) values() url.Values {
 	setString(v, "board", p.Board)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -3118,7 +3081,6 @@ type BrokersCodeStalkerParams struct {
 	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *BrokersCodeStalkerParams) values() url.Values {
@@ -3133,16 +3095,16 @@ func (p *BrokersCodeStalkerParams) values() url.Values {
 	setString(v, "board", p.Board)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // BrokersCodeQuadrantParams are the query parameters of GET /brokers/{code}/quadrant.
 type BrokersCodeQuadrantParams struct {
-	Period string `query:"period"` // Periode relatif rentang data; from/to bila diisi menggantikannya (1d|5d|1m|3m|6m)
+	Period string `query:"period"` // Periode relatif rentang data; from/to bila diisi menggantikannya (1d|5d|1m|3m|6m|ytd|1y)
 	Top    *int64 `query:"top"`    // Jumlah saham maksimal, urut |net_value| terbesar
 	Board  string `query:"board"`  // Papan. Data broker hanya papan reguler (RG); `meta.board` selalu RG. Broker summary di web ikut transaksi nego, jadi bisa beda pada hari dengan nego besar (RG)
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	From   string `query:"from"`   // Awal rentang (YYYY-MM-DD, inklusif)
+	To     string `query:"to"`     // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
 }
 
 func (p *BrokersCodeQuadrantParams) values() url.Values {
@@ -3153,7 +3115,8 @@ func (p *BrokersCodeQuadrantParams) values() url.Values {
 	setString(v, "period", p.Period)
 	setInt(v, "top", p.Top)
 	setString(v, "board", p.Board)
-	setString(v, "fields", p.Fields)
+	setString(v, "from", p.From)
+	setString(v, "to", p.To)
 	return v
 }
 
@@ -3168,7 +3131,6 @@ type ScreenerBrokersParams struct {
 	AllInstruments *bool    `query:"all_instruments"` // true = ikut warrant/right/ETF; default hanya saham
 	Page           *int64   `query:"page"`            // Halaman
 	Limit          *int64   `query:"limit"`           // Baris per halaman
-	Fields         string   `query:"fields"`          // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *ScreenerBrokersParams) values() url.Values {
@@ -3185,7 +3147,6 @@ func (p *ScreenerBrokersParams) values() url.Values {
 	setBool(v, "all_instruments", p.AllInstruments)
 	setInt(v, "page", p.Page)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -3197,7 +3158,6 @@ type RadarMarketParams struct {
 	MinTurnover  *float64 `query:"min_turnover"`   // Turnover minimal (Rp)
 	MinChangePct *float64 `query:"min_change_pct"` // Untuk tab mom
 	Limit        *int64   `query:"limit"`          // Jumlah baris maksimal
-	Fields       string   `query:"fields"`         // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *RadarMarketParams) values() url.Values {
@@ -3211,7 +3171,6 @@ func (p *RadarMarketParams) values() url.Values {
 	setFloat(v, "min_turnover", p.MinTurnover)
 	setFloat(v, "min_change_pct", p.MinChangePct)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -3223,7 +3182,6 @@ type RadarAnomalyParams struct {
 	MinRatio     *float64 `query:"min_ratio"`      // Rasio agresi minimal absolut untuk tab updist/downacc (0–1)
 	MinTurnover  *float64 `query:"min_turnover"`   // Turnover minimal (Rp) untuk tab updist/downacc
 	Limit        *int64   `query:"limit"`          // Jumlah baris maksimal
-	Fields       string   `query:"fields"`         // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *RadarAnomalyParams) values() url.Values {
@@ -3237,7 +3195,6 @@ func (p *RadarAnomalyParams) values() url.Values {
 	setFloat(v, "min_ratio", p.MinRatio)
 	setFloat(v, "min_turnover", p.MinTurnover)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -3248,7 +3205,6 @@ type RankingsTradeFlowParams struct {
 	Order       string   `query:"order"`        // Arah urutan (asc|desc)
 	MinTurnover *float64 `query:"min_turnover"` // Untuk by=ratio
 	Limit       *int64   `query:"limit"`        // Jumlah baris maksimal
-	Fields      string   `query:"fields"`       // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *RankingsTradeFlowParams) values() url.Values {
@@ -3261,16 +3217,14 @@ func (p *RankingsTradeFlowParams) values() url.Values {
 	setString(v, "order", p.Order)
 	setFloat(v, "min_turnover", p.MinTurnover)
 	setInt(v, "limit", p.Limit)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // RadarTechnicalParams are the query parameters of GET /radar/technical.
 type RadarTechnicalParams struct {
 	Symbols   string `query:"symbols"`    // Required. Maks 50, dipisah koma
-	Date      string `query:"date"`       // Tanggal sesi WIB (YYYY-MM-DD). Default: sesi terakhir/hari ini
+	Date      string `query:"date"`       // Sesi yang dibaca, WIB (YYYY-MM-DD); indikator dihitung dari harga sampai tanggal itu. Default: sesi terakhir
 	RSIPeriod *int64 `query:"rsi_period"` // Periode RSI dalam hari (2–100)
-	Fields    string `query:"fields"`     // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *RadarTechnicalParams) values() url.Values {
@@ -3281,13 +3235,11 @@ func (p *RadarTechnicalParams) values() url.Values {
 	setString(v, "symbols", p.Symbols)
 	setString(v, "date", p.Date)
 	setInt(v, "rsi_period", p.RSIPeriod)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // PicksTodayParams are the query parameters of GET /picks/today.
 type PicksTodayParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *PicksTodayParams) values() url.Values {
@@ -3295,7 +3247,6 @@ func (p *PicksTodayParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
 	return v
 }
 
@@ -3306,7 +3257,6 @@ type PicksHistoryParams struct {
 	Result string `query:"result"` // Filter hasil: all, win, loss, draw, open (pick yang belum dinilai) (all|win|loss|draw|open)
 	Limit  *int64 `query:"limit"`  // Baris per halaman
 	Cursor string `query:"cursor"` // Cursor dari `meta.next_cursor` halaman sebelumnya. Filter lain wajib sama dengan request pertama
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
 }
 
 func (p *PicksHistoryParams) values() url.Values {
@@ -3319,13 +3269,13 @@ func (p *PicksHistoryParams) values() url.Values {
 	setString(v, "result", p.Result)
 	setInt(v, "limit", p.Limit)
 	setString(v, "cursor", p.Cursor)
-	setString(v, "fields", p.Fields)
 	return v
 }
 
 // PicksStatsParams are the query parameters of GET /picks/stats.
 type PicksStatsParams struct {
-	Fields string `query:"fields"` // Kolom yang dikembalikan, dipisah koma. Default: semua
+	From string `query:"from"` // Awal rentang (YYYY-MM-DD, inklusif)
+	To   string `query:"to"`   // Akhir rentang (YYYY-MM-DD, inklusif). Default: sesi terakhir
 }
 
 func (p *PicksStatsParams) values() url.Values {
@@ -3333,7 +3283,8 @@ func (p *PicksStatsParams) values() url.Values {
 	if p == nil {
 		return v
 	}
-	setString(v, "fields", p.Fields)
+	setString(v, "from", p.From)
+	setString(v, "to", p.To)
 	return v
 }
 
@@ -3383,7 +3334,7 @@ type QuotaService struct{ c *Client }
 
 // Estimate calls POST /quota/estimate — Perkiraan biaya sebelum menarik data. Gratis, tetap tercatat di /account/usage dan Console > Pemakaian dengan kredit 0
 //
-// Nilai di params boleh string, angka, atau boolean (mis. "limit": 1000 sama dengan "limit": "1000"); objek, array, dan null ditolak.
+// Nilai di params boleh string, angka, atau boolean (mis. "limit": 1000 sama dengan "limit": "1000"); objek, array, dan null ditolak. Setiap item dihitung untuk satu request, yaitu satu halaman: bila datanya lebih dari satu halaman, kalikan dengan jumlah halamannya.
 //
 // **Kredit:** 0 kredit (tetap kena rate limit)
 func (s *QuotaService) Estimate(ctx context.Context, body QuotaEstimateRequest, params *QuotaEstimateParams, opts ...RequestOption) (*Response[QuotaEstimateData], error) {
@@ -3595,6 +3546,11 @@ func (s *ReferenceService) ExtremeResults(ctx context.Context, params *Reference
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *ReferenceService) Calendar(ctx context.Context, params *ReferenceCalendarParams, opts ...RequestOption) (*Response[[]ReferenceCalendarDataItem], error) {
 	return do[[]ReferenceCalendarDataItem](s.c, ctx, "GET", "/reference/calendar", params.values(), nil, opts...)
+}
+
+// CalendarIter iterates every row of Calendar across all pages (1 Kredit per page).
+func (s *ReferenceService) CalendarIter(ctx context.Context, params *ReferenceCalendarParams, opts ...RequestOption) iter.Seq2[ReferenceCalendarDataItem, error] {
+	return paginate[ReferenceCalendarDataItem](s.c, ctx, "/reference/calendar", params.values(), opts...)
 }
 
 // MarketService groups the endpoints under /market.
@@ -3900,7 +3856,7 @@ func (s *StocksService) OrderflowIter(ctx context.Context, symbol string, params
 
 // Trades calls GET /stocks/{symbol}/trades — Done trade
 //
-// Selama sesi berjalan, kode broker disembunyikan.
+// Sesi selesai: setiap trade memuat kode broker dan jenis investor pembeli serta penjual. Keempat field itu tidak dikirim untuk sesi hari ini.
 //
 // **Kredit:** Sesi hari ini: 5 kredit per hit. Satu hit memakai maksimal 1.000 trade (default 1.000 trade terakhir); trade lebih lama diambil lewat before_seq = meta.live_window.next_before_seq, 5 kredit per halaman. Hit ulang tetap ditagih penuh walau trade-nya sama. Sesi selesai: 4 kredit per halaman (maks 1.000 baris)
 func (s *StocksService) Trades(ctx context.Context, symbol string, params *StocksSymbolTradesParams, opts ...RequestOption) (*Response[[]StocksSymbolTradesDataItem], error) {
