@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Docs only, no code change. `GET /stocks/{symbol}/quote`: `board_type` can now be `acceleration` (Papan Akselerasi), whose `ara`/`arb` are 10% up/down; on the Acceleration and Special Monitoring boards, prices of Rp1–10 move at most Rp1. The regular board `arb` text now says 7%.
+
 ## 0.5.1 — 2026-12-22
 
 - Docs only, no API or behaviour change. Pricing text matches the current PTB Developers rules: a 304 (ETag match) is billed like a full response (README, docstrings, `etag` example, and spec no longer say "0 Kredit"); README lists the other REST rates (finished-session trades/Order Flow/Big Trade 4 Kredit per page, `/market/eod` 10 per page, broker summary 3 per hit), WebSocket per-second/per-minute rates, the minimum 1 Kredit per minute per channel per symbol while subscribed, and the 15-minute `idle_timeout`, with a link to https://developers.papertobillion.com/docs/pricing.
