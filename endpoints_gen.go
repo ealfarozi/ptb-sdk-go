@@ -156,33 +156,37 @@ type MeEpisodesData struct {
 	Question        string                   `json:"question,omitempty"`        // Pertanyaan kuis
 	Choices         []string                 `json:"choices,omitempty"`         // Pilihan jawaban
 	Note            string                   `json:"note,omitempty"`            // Catatan
+	ChoiceHelp      map[string]string        `json:"choiceHelp,omitempty"`      // Hanya mode red_flag: arti tiap pilihan jawaban
 }
 
 // MeEpisodesDataBarsItem is generated from the OpenAPI schema.
 type MeEpisodesDataBarsItem struct {
-	Date               string `json:"date,omitempty"`               // Tanggal sesi bursa, WIB (YYYY-MM-DD)
-	Open               int64  `json:"open,omitempty"`               // Harga pembukaan (Rp)
-	High               int64  `json:"high,omitempty"`               // Harga tertinggi (Rp)
-	Low                int64  `json:"low,omitempty"`                // Harga terendah (Rp)
-	Close              int64  `json:"close,omitempty"`              // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
-	Volume             int64  `json:"volume,omitempty"`             // Volume transaksi (lembar)
-	Value              int64  `json:"value,omitempty"`              // Nilai transaksi (Rp)
-	Frequency          int64  `json:"frequency,omitempty"`          // Frekuensi transaksi hari itu
-	ForeignNet         int64  `json:"foreignNet,omitempty"`         // Net Foreign Investor hari itu (Rp)
-	ForeignInvestorNet int64  `json:"foreignInvestorNet,omitempty"` // Net Foreign Investor hari itu (Rp); nama baru dari foreignNet
+	Date               string  `json:"date,omitempty"`               // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Open               int64   `json:"open,omitempty"`               // Harga pembukaan (Rp)
+	High               int64   `json:"high,omitempty"`               // Harga tertinggi (Rp)
+	Low                int64   `json:"low,omitempty"`                // Harga terendah (Rp)
+	Close              int64   `json:"close,omitempty"`              // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
+	Volume             int64   `json:"volume,omitempty"`             // Volume transaksi (lembar)
+	Value              int64   `json:"value,omitempty"`              // Nilai transaksi (Rp)
+	Frequency          int64   `json:"frequency,omitempty"`          // Frekuensi transaksi hari itu
+	ForeignNet         int64   `json:"foreignNet,omitempty"`         // Net Foreign Investor hari itu (Rp)
+	ForeignInvestorNet int64   `json:"foreignInvestorNet,omitempty"` // Net Foreign Investor hari itu (Rp); nama baru dari foreignNet
+	ValueRel           float64 `json:"valueRel,omitempty"`           // Hanya mode blind (menggantikan value): nilai transaksi dibanding rata-rata bar yang ditampilkan
+	ForeignNetPct      float64 `json:"foreignNetPct,omitempty"`      // Hanya mode blind (menggantikan foreignNet): net Foreign Investor dibanding nilai transaksi (%)
 }
 
 // MeEpisodesIDRevealData is generated from the OpenAPI schema.
 type MeEpisodesIDRevealData struct {
-	EpisodeID       string                             `json:"episodeId,omitempty"`       // ID soal
-	Mode            string                             `json:"mode,omitempty"`            // Mode kuis
-	Symbol          string                             `json:"symbol,omitempty"`          // Kode saham BEI (4 huruf)
-	CutoffDate      string                             `json:"cutoffDate,omitempty"`      // Tanggal cutoff
-	Choice          string                             `json:"choice,omitempty"`          // Jawaban yang dikirim
-	Reason          string                             `json:"reason,omitempty"`          // Alasan yang dikirim
-	AlreadyRevealed bool                               `json:"alreadyRevealed,omitempty"` // true bila soal ini sudah pernah dijawab
-	Result          MeEpisodesIDRevealDataResult       `json:"result,omitempty"`          // Penilaian jawaban
-	Future          []MeEpisodesIDRevealDataFutureItem `json:"future,omitempty"`          // Bar setelah cutoff
+	EpisodeID       string                                 `json:"episodeId,omitempty"`       // ID soal
+	Mode            string                                 `json:"mode,omitempty"`            // Mode kuis
+	Symbol          string                                 `json:"symbol,omitempty"`          // Kode saham BEI (4 huruf)
+	CutoffDate      string                                 `json:"cutoffDate,omitempty"`      // Tanggal cutoff
+	Choice          string                                 `json:"choice,omitempty"`          // Jawaban yang dikirim
+	Reason          string                                 `json:"reason,omitempty"`          // Alasan yang dikirim
+	AlreadyRevealed bool                                   `json:"alreadyRevealed,omitempty"` // true bila soal ini sudah pernah dijawab
+	Result          MeEpisodesIDRevealDataResult           `json:"result,omitempty"`          // Penilaian jawaban
+	Future          []MeEpisodesIDRevealDataFutureItem     `json:"future,omitempty"`          // Bar setelah cutoff
+	PastActual      []MeEpisodesIDRevealDataPastActualItem `json:"pastActual,omitempty"`      // Hanya mode blind: bar asli sebelum disamarkan
 }
 
 // MeEpisodesIDRevealDataResult is generated from the OpenAPI schema.
@@ -194,6 +198,7 @@ type MeEpisodesIDRevealDataResult struct {
 	OutcomeCorrect bool                                `json:"outcomeCorrect,omitempty"` // Jawaban sesuai hasil
 	Process        MeEpisodesIDRevealDataResultProcess `json:"process,omitempty"`        // Penilaian proses (apakah jawaban selaras dengan bukti di data)
 	Verdict        string                              `json:"verdict,omitempty"`        // Kesimpulan singkat
+	CorrectFlags   []string                            `json:"correctFlags,omitempty"`   // Hanya mode red_flag: semua red flag yang benar
 }
 
 // MeEpisodesIDRevealDataResultProcess is generated from the OpenAPI schema.
@@ -216,6 +221,20 @@ type MeEpisodesIDRevealDataResultProcessEvidence struct {
 
 // MeEpisodesIDRevealDataFutureItem is generated from the OpenAPI schema.
 type MeEpisodesIDRevealDataFutureItem struct {
+	Date               string `json:"date,omitempty"`               // Tanggal sesi bursa, WIB (YYYY-MM-DD)
+	Open               int64  `json:"open,omitempty"`               // Harga pembukaan (Rp)
+	High               int64  `json:"high,omitempty"`               // Harga tertinggi (Rp)
+	Low                int64  `json:"low,omitempty"`                // Harga terendah (Rp)
+	Close              int64  `json:"close,omitempty"`              // Harga penutupan; saat sesi berjalan = harga terakhir (Rp)
+	Volume             int64  `json:"volume,omitempty"`             // Volume transaksi (lembar)
+	Value              int64  `json:"value,omitempty"`              // Nilai transaksi (Rp)
+	Frequency          int64  `json:"frequency,omitempty"`          // Frekuensi transaksi hari itu
+	ForeignNet         int64  `json:"foreignNet,omitempty"`         // Net Foreign Investor hari itu (Rp)
+	ForeignInvestorNet int64  `json:"foreignInvestorNet,omitempty"` // Net Foreign Investor hari itu (Rp); nama baru dari foreignNet
+}
+
+// MeEpisodesIDRevealDataPastActualItem is generated from the OpenAPI schema.
+type MeEpisodesIDRevealDataPastActualItem struct {
 	Date               string `json:"date,omitempty"`               // Tanggal sesi bursa, WIB (YYYY-MM-DD)
 	Open               int64  `json:"open,omitempty"`               // Harga pembukaan (Rp)
 	High               int64  `json:"high,omitempty"`               // Harga tertinggi (Rp)
@@ -460,9 +479,13 @@ type MarketBubblesDataRowsItem struct {
 
 // MarketNetFlowData is generated from the OpenAPI schema.
 type MarketNetFlowData struct {
-	AsOf  string                      `json:"as_of,omitempty"` // Waktu data terakhir dihitung, ISO 8601 WIB
-	Phase string                      `json:"phase,omitempty"` // Fase sesi saat data dibuat: open, break (istirahat), pre_open, closed
-	Rows  []MarketNetFlowDataRowsItem `json:"rows,omitempty"`  // Satu baris per saham papan reguler yang bertransaksi hari itu
+	AsOf            string                      `json:"as_of,omitempty"`            // Waktu data terakhir dihitung, ISO 8601 WIB
+	Phase           string                      `json:"phase,omitempty"`            // Fase sesi saat data dibuat: open, break (istirahat), pre_open, closed
+	Rows            []MarketNetFlowDataRowsItem `json:"rows,omitempty"`             // Satu baris per saham papan reguler yang bertransaksi hari itu
+	Sessions        int64                       `json:"sessions,omitempty"`         // Jumlah sesi yang dijumlah; hanya dengan from/to
+	FirstSession    string                      `json:"first_session,omitempty"`    // Sesi pertama yang dijumlah (YYYY-MM-DD); hanya dengan from/to
+	LastSession     string                      `json:"last_session,omitempty"`     // Sesi terakhir yang dijumlah (YYYY-MM-DD); hanya dengan from/to
+	MissingSessions []string                    `json:"missing_sessions,omitempty"` // Sesi selesai dalam rentang yang datanya belum siap sehingga belum ikut dijumlah (YYYY-MM-DD); kosong bila lengkap. Hanya dengan from/to
 }
 
 // MarketNetFlowDataRowsItem is generated from the OpenAPI schema.
@@ -478,6 +501,7 @@ type MarketNetFlowDataRowsItem struct {
 	NetValue         int64   `json:"net_value,omitempty"`           // buy_value − sell_value (Rp); positif = tekanan beli
 	SellValue        int64   `json:"sell_value,omitempty"`          // Nilai HAKI: penjual menyambar bid (Rp)
 	Symbol           string  `json:"symbol,omitempty"`              // Kode saham BEI (4 huruf)
+	SessionsTraded   int64   `json:"sessions_traded,omitempty"`     // Jumlah sesi dalam rentang saat saham ini bertransaksi; hanya dengan from/to
 }
 
 // MarketForeignFlowData is generated from the OpenAPI schema.
@@ -2095,6 +2119,8 @@ func (p *MarketBubblesParams) values() url.Values {
 // MarketNetFlowParams are the query parameters of GET /market/net-flow.
 type MarketNetFlowParams struct {
 	Date    string `query:"date"`    // Sesi selesai (YYYY-MM-DD). Kosong = live hari ini. Data disiapkan otomatis di luar jam bursa; tanggal yang belum siap dijawab 503 preparing (gratis; ikuti Retry-After). Tanggal sebelum data pertama atau tanpa sesi bursa dijawab 404 no_data
+	From    string `query:"from"`    // Awal rentang akumulasi (YYYY-MM-DD, inklusif). HAKA, HAKI, lelang, dan jumlah Big Trade semua sesi dalam rentang dijumlah per saham. Tidak bisa digabung dengan `date`. Default bila hanya `to` diisi: 30 hari sebelum `to`
+	To      string `query:"to"`      // Akhir rentang akumulasi (YYYY-MM-DD, inklusif); hari ini ikut memakai data live. Default bila hanya `from` diisi: hari ini. Rentang maks 370 hari
 	Symbols string `query:"symbols"` // Daftar kode saham dipisah koma
 	Sort    string `query:"sort"`    // Kolom urutan: net_value, buy_value, sell_value, big_buy, big_sell, change_pct, symbol; arah lewat `order` (net_value|buy_value|sell_value|big_buy|big_sell|change_pct|symbol)
 	Order   string `query:"order"`   // Arah urutan (asc|desc)
@@ -2108,6 +2134,8 @@ func (p *MarketNetFlowParams) values() url.Values {
 		return v
 	}
 	setString(v, "date", p.Date)
+	setString(v, "from", p.From)
+	setString(v, "to", p.To)
 	setString(v, "symbols", p.Symbols)
 	setString(v, "sort", p.Sort)
 	setString(v, "order", p.Order)
@@ -3418,7 +3446,7 @@ func (s *MeService) MarkNotificationsRead(ctx context.Context, body any, params 
 
 // CreateEpisode calls POST /me/episodes — Ambil soal kuis chart (episode)
 //
-// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Mode: chart_cut, breakout, red_flag, blind.
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Isi: `mode` (chart_cut, breakout, red_flag, blind), `difficulty` (easy 60 bar, medium 40 bar, hard 20 bar; red_flag minimal 25 bar), dan `symbol` (opsional; kosong = dipilih acak). Maksimal 60 soal per 24 jam. Rentang yang memuat stock split atau aksi korporasi pengubah harga dilewati.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MeService) CreateEpisode(ctx context.Context, body any, params *MeEpisodesParams, opts ...RequestOption) (*Response[MeEpisodesData], error) {
@@ -3427,7 +3455,7 @@ func (s *MeService) CreateEpisode(ctx context.Context, body any, params *MeEpiso
 
 // RevealEpisode calls POST /me/episodes/{id}/reveal — Jawab kuis chart dan lihat hasilnya
 //
-// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Isi: `choice` (salah satu dari `choices` pada soal) dan `reason` (opsional, dipakai menilai proses). Satu soal hanya bisa dijawab sekali; panggilan berikutnya mengembalikan jawaban pertama.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MeService) RevealEpisode(ctx context.Context, id string, body any, params *MeEpisodesIDRevealParams, opts ...RequestOption) (*Response[MeEpisodesIDRevealData], error) {
@@ -3592,6 +3620,8 @@ func (s *MarketService) Bubbles(ctx context.Context, params *MarketBubblesParams
 }
 
 // NetFlow calls GET /market/net-flow — HAKA/HAKI & Big Trade p99 seluruh saham
+//
+// Tanpa tanggal = live hari ini; `date` = satu sesi selesai; `from`/`to` = akumulasi beberapa sesi per saham, tetap 1 Kredit per hit. Untuk rentang: `change_pct` dihitung dari close sebelum sesi pertama sampai harga terakhir, `big_buy`/`big_sell` dijumlah dari tiap sesi dengan p99 sesinya (jadi `big_trade_min_value` tidak dikirim), dan sesi yang datanya belum siap disebut di `missing_sessions`.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MarketService) NetFlow(ctx context.Context, params *MarketNetFlowParams, opts ...RequestOption) (*Response[MarketNetFlowData], error) {
