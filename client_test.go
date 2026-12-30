@@ -67,6 +67,22 @@ func TestEnvKeyBearerAndBilling(t *testing.T) {
 	}
 }
 
+func TestNetFlowRangeSendsFromAndTo(t *testing.T) {
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
+		if q := r.URL.RawQuery; q != "from=2026-12-01&to=2026-12-29" {
+			t.Errorf("query %q", q)
+		}
+		writeOK(w, map[string]any{"sessions": 19, "missing_sessions": []string{"2026-12-28"}, "rows": []any{}}, nil)
+	})
+	r, err := c.Market.NetFlow(context.Background(), &MarketNetFlowParams{From: "2026-12-01", To: "2026-12-29"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Data.Sessions != 19 || len(r.Data.MissingSessions) != 1 {
+		t.Fatalf("got %+v", r.Data)
+	}
+}
+
 func TestRetryAfter429(t *testing.T) {
 	n := 0
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {

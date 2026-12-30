@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — 2026-12-30
+
+- `Market.NetFlow` takes `From` and `To` (YYYY-MM-DD, up to 370 days, instead of `date`): Aggressive Buy (HAKA), Aggressive Sell (HAKI), auction value and Big Trade counts of every session in the range, today's included, summed per stock. New fields: `sessions`, `first_session`, `last_session`, `missing_sessions` (sessions whose data is not ready and is therefore not summed yet) and `rows[].sessions_traded`. Still 1 Kredit per hit.
+- Docs: descriptions of the chart quiz endpoints (`/me/episodes`) synced with the API.
+
 ## 0.6.0 — 2026-12-30
 
 - Parameters now match exactly what the API reads:
