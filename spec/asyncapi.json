@@ -295,7 +295,7 @@
                 },
                 "side": {
                   "type": "string",
-                  "description": "Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown"
+                  "description": "Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (lelang pra-pembukaan/pra-penutupan), unknown (agresor tidak diketahui)"
                 },
                 "value": {
                   "type": "integer",

@@ -870,12 +870,12 @@ type StocksSymbolProfileData struct {
 
 // StocksSymbolQuoteData is generated from the OpenAPI schema.
 type StocksSymbolQuoteData struct {
-	Ara           int64    `json:"ara,omitempty"`             // Batas auto reject atas hari ini (Rp) dari base_price: Watch Call 10%, reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa
-	Arb           int64    `json:"arb,omitempty"`             // Batas auto reject bawah hari ini (Rp) dari base_price: reguler 7% (harga Rp1–14 turun maks Rp1), Watch Call 10%, dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa
+	Ara           int64    `json:"ara,omitempty"`             // Batas auto reject atas hari ini (Rp) dari base_price: Watch Call dan Akselerasi 10% (harga Rp1–10 naik maks Rp1), reguler ≤Rp200 35%, ≤Rp5.000 25%, >Rp5.000 20%, dibulatkan turun ke fraksi harga; null untuk kode non-saham biasa
+	Arb           int64    `json:"arb,omitempty"`             // Batas auto reject bawah hari ini (Rp) dari base_price: reguler 7% (harga Rp1–14 turun maks Rp1), Watch Call dan Akselerasi 10% (harga Rp1–10 turun maks Rp1), dibulatkan naik ke fraksi harga, minimal Rp1; null untuk kode non-saham biasa
 	AtAra         bool     `json:"at_ara,omitempty"`          // true bila harga terakhir sudah ≥ ara (menyentuh batas atas); null untuk kode non-saham biasa
 	AtArb         bool     `json:"at_arb,omitempty"`          // true bila harga terakhir sudah ≤ arb dan di bawah base_price (menyentuh batas bawah); null untuk kode non-saham biasa
 	BasePrice     int64    `json:"base_price,omitempty"`      // Harga dasar hari ini dari data referensi bursa, fallback ke prev (Rp); null untuk kode non-saham biasa (waran/right)
-	BoardType     string   `json:"board_type,omitempty"`      // Papan untuk batas auto reject: regular atau watch_call (Papan Pemantauan Khusus); null untuk kode non-saham biasa
+	BoardType     string   `json:"board_type,omitempty"`      // Papan untuk batas auto reject: regular, watch_call (Papan Pemantauan Khusus), atau acceleration (Papan Akselerasi); null untuk kode non-saham biasa
 	Change        int64    `json:"change,omitempty"`          // Selisih harga terhadap prev (Rp)
 	ChangePct     float64  `json:"change_pct,omitempty"`      // Perubahan harga terhadap prev (%)
 	Close         int64    `json:"close,omitempty"`           // Harga penutupan dari ringkasan harian papan reguler (Rp); saat sesi berjalan bisa sesaat berbeda dari last
@@ -3462,7 +3462,7 @@ func (s *MeService) CreateJournal(ctx context.Context, path string, body any, pa
 
 // UpdateJournal calls PUT /me/journal/{path} — Ubah entri Jurnal (kirim version terakhir)
 //
-// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain.
+// Fitur member milik pemilik key, dengan aturan akses yang sama seperti web dan MCP: akun yang Prime-nya berakhir dan tanpa token ditolak 403 sampai diperpanjang; Jurnal dan kuis hanya untuk Prime aktif dan staf. 1 kredit per hit; permintaan yang ditolak tidak dipotong. Tidak ada cara membaca atau mengubah data akun lain. Field yang tidak dikirim tetap seperti semula. Harga, fee, dan jumlah uang boleh angka atau teks.
 //
 // **Kredit:** 1 kredit per hit; untuk daftar: 1 kredit per halaman (maks 1.000 baris)
 func (s *MeService) UpdateJournal(ctx context.Context, path string, body any, params *PutMeJournalPathParams, opts ...RequestOption) (*Response[PutMeJournalPathData], error) {

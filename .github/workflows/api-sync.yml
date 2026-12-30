@@ -1,4 +1,4 @@
-# Fails when the published API spec has moved on and this repo has not.
+# Fails when the published API contract has moved on and this repo has not.
 name: api-sync
 on:
   schedule:
@@ -11,19 +11,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: curl -fsS --retry 3 -o /tmp/openapi.json https://developers.papertobillion.com/openapi.json
-      - name: spec/openapi.json has the published paths and parameters
+      - run: |
+          for f in openapi asyncapi; do
+            curl -fsS --retry 3 -o "/tmp/$f.json" "https://developers.papertobillion.com/$f.json"
+          done
+      - name: spec/ has the published paths, parameters, response fields and WebSocket messages
         run: |
           python3 - <<'PY'
           import json, sys
-          def shape(f):
-              out = {}
-              for path, ops in json.load(open(f, encoding="utf-8"))["paths"].items():
-                  for method, op in ops.items():
-                      if isinstance(op, dict):
-                          out[f"{method} {path}"] = {p["name"]: p.get("schema") for p in op.get("parameters", [])}
-              return out
-          a, b = shape("spec/openapi.json"), shape("/tmp/openapi.json")
-          bad = sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
-          sys.exit("spec is behind the published API: " + ", ".join(bad) if bad else 0)
+          TEXT = {"description", "summary", "example", "examples", "info", "tags", "servers", "externalDocs"}
+          def contract(x, props=False):  # a field may itself be called "summary"
+              if isinstance(x, list):
+                  return [contract(v) for v in x]
+              if not isinstance(x, dict):
+                  return x
+              return {k: contract(v, k == "properties" and not props) for k, v in x.items()
+                      if props or not (k in TEXT or k.startswith("x-"))}
+          def diff(a, b, at=""):
+              if isinstance(a, dict) and isinstance(b, dict):
+                  return [d for k in sorted(a.keys() | b.keys()) for d in diff(a.get(k), b.get(k), f"{at}/{k}")]
+              return [] if a == b else [at]
+          bad = []
+          for name in ("openapi", "asyncapi"):
+              here, live = (contract(json.load(open(f, encoding="utf-8"))) for f in (f"spec/{name}.json", f"/tmp/{name}.json"))
+              bad += [f"{name} {d}" for d in diff(here, live)]
+          sys.exit("spec is behind the published API:\n" + "\n".join(bad) if bad else 0)
           PY

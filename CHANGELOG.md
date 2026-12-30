@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.6.0 — 2026-12-28
+## 0.6.0 — 2026-12-30
 
 - Parameters now match exactly what the API reads:
   - Added: `limit`/`cursor` on daily and per-minute series (`/market/foreign-flow`, `/reference/calendar`; already present on OHLCV, stock foreign flow, index candles, pressure and broker inventory, where the API now applies them), `from`/`to` on both quadrants and `/picks/stats`, `order` on `/account/usage`, and the filters of `/stocks/{symbol}/scripless` (`event_type`, `min_lots`, `min_pct_outstanding`, `sort`, `order`).
   - `/radar/technical` reads `date`, so past sessions work.
   - Removed parameters the API never read, so they only looked like they worked: `fields` everywhere except `/market/eod` and `/stocks/{symbol}/trades`, `sector` on `/market/eod`, `date` on broker flow, `period` on stock foreign flow, `limit`/`cursor` on volume profile. Remove them from your calls when upgrading; results do not change.
+- Docs: `GET /stocks/{symbol}/quote`: `board_type` can now be `acceleration` (Papan Akselerasi), whose `ara`/`arb` are 10% up/down; on the Acceleration and Special Monitoring boards, prices of Rp1–10 move at most Rp1. The regular board `arb` text now says 7%.
 
 ## 0.5.1 — 2026-12-22
 
