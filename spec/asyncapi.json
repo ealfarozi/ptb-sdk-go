@@ -50,7 +50,7 @@
     },
     "orderbook": {
       "address": "orderbook",
-      "description": "Order book 10 level. Kredit: 1 kredit per detik per saham",
+      "description": "Order book 10 level. Paket Enterprise menerima isi terakhir hari ini (data.type=snapshot, tidak ditagih) sekali saat subscribe; paket lain menerima perubahan saja. Kredit: 1 kredit per detik per saham",
       "messages": {
         "orderbook_subscribed": {
           "$ref": "#/components/messages/orderbook_subscribed"
@@ -295,7 +295,7 @@
                 },
                 "side": {
                   "type": "string",
-                  "description": "Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (transaksi di luar sesi reguler/lelang), unknown"
+                  "description": "Sisi agresor: buy (HAKA, pembeli menyambar offer), sell (HAKI, penjual menyambar bid), auction (lelang pra-pembukaan/pra-penutupan), unknown (agresor tidak diketahui)"
                 },
                 "value": {
                   "type": "integer",
@@ -797,7 +797,7 @@
                 },
                 "type": {
                   "type": "string",
-                  "description": "snapshot (isi penuh sisi itu) atau update (isi baru sisi itu setelah berubah)"
+                  "description": "snapshot (isi terakhir sisi itu saat subscribe, paket Enterprise) atau update (isi baru sisi itu setelah berubah)"
                 }
               },
               "description": "Isi pesan (lihat field per channel)"
@@ -2579,6 +2579,18 @@
               "type": "integer",
               "minimum": 0,
               "description": "Channel trades: saat subscribe hanya kirim N trade terakhir hari ini sebagai data awal (0 atau tidak diisi = semua). seq tetap nomor urut sejak awal hari; ditagih 5 kredit per 1.000 trade yang dikirim"
+            },
+            "live_only": {
+              "type": "boolean",
+              "description": "Channel trades: true = tanpa data awal, hanya trade baru sejak subscribe. Setelah resume, trade sejak resume ikut dikirim sehingga tidak ada yang hilang (5 kredit per 1.000 trade). seq tetap nomor urut sejak awal hari. Default false"
+            },
+            "from_seqs": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "maxProperties": 50,
+              "description": "Resume banyak saham dalam satu pesan: {kode saham: seq terakhir}, maksimal 50 saham. Pengganti symbol + from_seq"
             }
           }
         }

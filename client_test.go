@@ -51,18 +51,18 @@ func TestEnvKeyBearerAndBilling(t *testing.T) {
 	var auth, uri string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		auth, uri = r.Header.Get("Authorization"), r.URL.RequestURI()
-		writeOK(w, map[string]any{"last": 9850}, nil)
+		writeOK(w, map[string]any{"close": 9850}, nil)
 	}))
 	defer srv.Close()
 	c, _ := New(WithBaseURL(srv.URL))
-	r, err := c.Stocks.Quote(context.Background(), "BBCA", &StocksSymbolQuoteParams{Fields: "last"})
+	r, err := c.Stocks.Performance(context.Background(), "BBCA", &StocksSymbolPerformanceParams{Periods: "1d"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if auth != "Bearer ptbk_test_env" || uri != "/stocks/BBCA/quote?fields=last" {
+	if auth != "Bearer ptbk_test_env" || uri != "/stocks/BBCA/performance?periods=1d" {
 		t.Fatalf("auth=%q uri=%q", auth, uri)
 	}
-	if r.Data.Last != 9850 || *r.Billing.CreditsCharged != 1 || *r.Billing.HeaderRemaining != 99 || r.ETag != `"abc"` || *r.RateLimit.Remaining != 149 || r.RequestID != "req_1" {
+	if r.Data.Close != 9850 || *r.Billing.CreditsCharged != 1 || *r.Billing.HeaderRemaining != 99 || r.ETag != `"abc"` || *r.RateLimit.Remaining != 149 || r.RequestID != "req_1" {
 		t.Fatalf("bad response %+v", r)
 	}
 }
